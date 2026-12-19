@@ -1,0 +1,1173 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,microtype}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames},
+  pdfauthor={Qian Peng and Peiwei Wu},
+  pdfsubject={Adaptive query complexity of Lipschitz convex minimization}
+}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\numberwithin{equation}{section}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ball}{B_2^d}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ghat}{\widehat g}
+\newcommand{\Hhat}{\widehat H}
+\newcommand{\Aend}{A_{\mathrm{end}}}
+\newcommand{\tmax}{\theta_{\max}}
+\newcommand{\tmin}{\theta_{\min}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\conceptdoi}[1]{\href{https://doi.org/#1}{doi:\nobreak\,#1}}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\KL}{KL}
+\DeclareMathOperator{\Proj}{proj}
+\DeclareMathOperator{\interior}{int}
+\setlength{\emergencystretch}{1.5em}
+\allowdisplaybreaks[1]
+\raggedbottom
+
+\title{Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 20, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We minimize a convex $1$-Lipschitz function on the Euclidean unit ball using
+parallel batches of exact values or, separately, interior subgradients.
+For accuracy $\eps$ the number of adaptive rounds is
+\[
+ O\!\left(\min\left\{d^{2/3}\log^{4/3}(2d/\eps),\;
+                         d^{11/12}\log(2d/\eps)\right\}\right),
+\]
+with polynomially many queries in $d$ and $1/\eps$ per round. At inverse-polynomial
+accuracy the first bound follows from acceleration with a changing Gaussian
+covariance. We interpolate the old primal distribution with an unsmoothed
+minimizer. The resulting curvature term controls the cost of changing the
+dual metric. A decrease in the smoothed primal value controls the large
+eigenvalues that a log-determinant estimate alone cannot handle. At very
+high precision a separate cutting-plane method uses one batch to meet
+the interior of every sufficiently large convex subset of the current body.
+The bounds concern oracle rounds, not parallel arithmetic depth.
+\end{abstract}
+
+\section{Parallel queries at high accuracy}\label{sec:intro}
+
+When $\eps=d^{-p}$ with fixed $p>1$, the center-of-gravity method~\cite[Section 2.1]{Bubeck} takes
+$O(d\log d)$ rounds. Can polynomially many simultaneous queries reduce
+the exponent of $d$ even at this precision? We give an affirmative answer.
+The issue is to refine the region of interest without learning its geometry
+one direction at a time.
+
+Write $\ball=\{x\in\R^d:\norm{x}\le 1\}$, with the Euclidean norm.
+In a round the algorithm specifies all its queries before seeing any reply
+in that round. Between rounds computation on the transcript is unrestricted.
+In particular we count neither matrix operations nor integration over a
+body given explicitly by past cuts. The only unknown object is the function
+$f$. A value oracle returns $f(x)$ for $x\in\ball$. A subgradient oracle
+returns any $g_x$ satisfying $f(y)\ge f(x)+g_x^\top(y-x)$ for every
+$y\in\ball$; we use it only for $x\in\interior\ball$. Valid choices may
+vary even at repeated queries.
+
+\begin{theorem}[Query depth]\label{thm:main}
+For each integer $d\ge1$ and $0<\eps\le1$, in either oracle model there
+is a randomized algorithm that works for every convex $1$-Lipschitz
+$f:\ball\to\R$. Its output $X\in\ball$ satisfies, with $f_*=\min_{\ball} f$,
+\[
+ \Pr\{f(X)-f_*\le\eps\}\ge0.99,\qquad \E[f(X)-f_*]\le\eps.
+\]
+The algorithm uses at most
+\begin{equation}\label{eq:depth}
+ O\!\left(\min\left\{d^{2/3}\log^{4/3}(2d/\eps),\;
+                     d^{11/12}\log(2d/\eps)\right\}\right)
+\end{equation}
+adaptive rounds, each with $\operatorname{poly}(d,1/\eps)$ queries.
+Both caps hold on every execution. Either exact values alone or interior
+subgradients alone suffice, with the latter guarantee valid for every
+choice of subgradients.
+\end{theorem}
+
+\begin{corollary}\label{cor:regimes}
+For fixed $p>1$ and $\eps=d^{-p}$ the depth is $O_p(d^{2/3}\log^{4/3}(2d))$
+with batches polynomial in $d$. Uniformly for $0<\eps\le 1/d$ the depth
+is $o(d\log(1/\eps))$ as $d\to\infty$.
+\end{corollary}
+\begin{proof}
+Use the first term of \eqref{eq:depth} for the first assertion. For the
+second, $\log(2d/\eps)\le3\log(1/\eps)$ when $d\ge2$ and $\eps\le1/d$,
+so the ratio is $O(d^{-1/12})$.
+\end{proof}
+
+\subsection{Two ways to use a batch}
+
+Throughout, logarithms are natural. Set
+\begin{equation}\label{eq:scale}
+ n=\left\lceil 10^{14}(d+1)/\eps\right\rceil,\qquad \lambda=\log n.
+\end{equation}
+The two costs cross at $\lambda=d^{3/4}$. Table~\ref{tab:bounds} gives
+explicit, deliberately large batch sizes. They serve to bound adaptivity,
+not to suggest an efficient implementation.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Method & Condition & Rounds & Values/round & Subgradients/round \\
+\midrule
+Gaussian frame & $\lambda\le d^{3/4}$ & $O(d^{2/3}\lambda^{4/3})$ & $O(n^{340})$ & $O(n^{540})$ \\
+Volume cuts & $\lambda>d^{3/4},\ d\ge d_0$ & $O(d^{11/12}\lambda)$ & $O(n^{104})$ & $O(n^{204})$ \\
+Ball net & $\lambda>d^{3/4},\ d<d_0$ & $1$ & $O(n^d)$ & $O(n^{d+200})$ \\
+\bottomrule
+\end{tabular}
+\caption{Worst-case caps for the two separate oracles. The threshold $d_0$
+is an absolute constant.}\label{tab:bounds}
+\end{table}
+
+In the first regime, the algorithm has a primal point $x$, a dual point
+$v$ and a precision matrix $Q$. The objective at $x$ is smoothed with
+covariance $Q^{-1}$. We control the distance from $v$, not $x$, to a
+minimizer $u$ in the $Q$-metric. When the algorithm moves to $z$, the
+displacement from $z$ to $(1-\theta)x+\theta u$ is, up to a small residual,
+$\theta$ times the new dual error. This identity makes it possible to use
+local curvature to increase $Q$ without assuming that $x$ is close to $u$.
+The increase is clipped. Below the clipping threshold its trace cost is
+bounded by the growth in $\log\det Q$; above the threshold the narrower
+Gaussian lowers the objective at $z$ enough to cover the cost.
+
+The second regime permits batches exponential in a fractional power of
+$d$ because they remain polynomial in $1/\eps$. After an affine change of
+coordinates, a single narrow Gaussian assigns appreciable mass to a simple
+subset of each possible large surviving body. A simultaneous hitting
+argument then gives a volume reduction by a factor of at least
+$\exp(d^{1/12})$ per round. Only this argument uses the convex-geometric
+comparison of Bizeul and Klartag~\cite{BK}.
+
+\subsection{Relation to previous work}
+
+Bubeck, Jiang, Lee, Li and Sidford~\cite[Theorems 1 and 2]{BJLLS} give
+the parallel upper bound $\widetilde O(d^{1/3}\eps^{-2/3})$ and a distinct
+lower bound. For $\eps=d^{-p}$, $p>1$, their lower bound gives
+$\widetilde\Omega(\sqrt d)$ rounds for batches polynomial in $d$:
+one can query the output in one more round, and their gap of order
+$1/\sqrt N$ after $N$ rounds exceeds the target throughout the applicable
+range. The upper bound in Theorem~\ref{thm:main} does not close this gap.
+Nor does the polynomial-in-$d$ comparison describe arbitrary batches
+polynomial in $1/\eps$ at exponentially small $\eps$.
+
+Solving local problems on a Gaussian convolution from one batch builds on
+\cite{BJLLS}; see also the ball optimization framework of Carmon et al.~\cite{Ball}
+and the reweighted stochastic gradient estimates of~\cite{ReSQue}.
+Jambulapati, Sidford and Tian~\cite{JST} use Hessian stability under
+Gaussian smoothing to study computational
+as well as query depth in parallel stochastic optimization. Here the
+choice of the interpolation weight and of the point at which we measure
+curvature must both be made from the same replies. We allow many sequential
+arithmetic steps to do this.
+
+The Gaussian comparison with a fixed optimizer is motivated by the frame
+for a low sublevel set in Peng and Wu~\cite{PW}. Separating primal prediction
+from dual updates also appears in Wu and Peng~\cite{WP}. The feedback in
+those problems is different. Rajaraman and Han~\cite{RH} give stochastic
+bandit lower bounds, and Bakhtiari, Jamieson, Lattimore and Ratliff~\cite{BJLR}
+use Gaussian exploration for adversarial bandit regret. A regret guarantee
+does not supply our parallel oracle, and a loss sequence need not yield a
+hard single function. Section~\ref{sec:diagnostics} gives an explicit
+example of the latter distinction.
+
+It is also important what counts as one step and what the output must be.
+For example, the reduction of Evron et al.~\cite{Evron} identifies fitting
+a realizable linear task with an SGD step on a modified objective. Here even
+an approximate proximal step must be implemented by nonadaptive queries to
+the original objective. In sampling, OpenAI~\cite{OpenAI} and Zhou and
+Suzuki~\cite{ZS} study the number of first-order queries needed to generate
+a sample from an unknown target. Our Gaussians have known parameters;
+we count batches and seek a point of small objective gap, not a sample
+from a target law.
+
+\section{Reduction to a global objective}\label{sec:extension}
+
+Fix a minimizer $u\in\ball$, which exists by compactness. Use the radial
+perspective construction of Fokkema et al.~\cite[Section 3]{FHM}, here
+with a Lipschitz loss on the whole ball. Define
+\begin{equation}\label{eq:extension}
+ r(x)=\max\{1,\norm{x}\},\qquad \pi x=x/r(x),\qquad
+ e(x)=r(x)\big[2+f(\pi x)-f(0)\big].
+\end{equation}
+
+\begin{lemma}\label{lem:extension}
+The function $e$ is convex and $5$-Lipschitz on $\R^d$. It satisfies
+$e(x)\ge r(x)$, $e_*=\min e=e(u)\in[1,2]$, and
+$f(\pi x)-f_*\le e(x)-e_*$.
+\end{lemma}
+\begin{proof}
+On $t\ge r(x)$ the perspective $t[2+f(x/t)-f(0)]$ is jointly convex.
+Increasing $t$ to $t'$ gains at least $t'-t$ from the multiplier, since the
+bracket is at least one, and loses at most
+$t\norm{x/t'-x/t}\le t'-t$ from the change in argument. Thus $e$ is its
+partial infimum over a convex feasible set. If $r(x)\le r(y)$, then
+\[
+ r(x)\norm{\pi x-\pi y}\le\norm{x-y}+r(y)-r(x).
+\]
+The bracket is at most three, so $|e(x)-e(y)|\le\norm{x-y}+4|r(y)-r(x)|$.
+Finally $e(x)\ge r(x)$ and $e(\pi x)\le e(x)$; on the ball $e$ differs
+from $f$ by a constant. Since $e(0)=2$, the claims follow.
+\end{proof}
+
+\begin{lemma}[Simultaneous ray integration]\label{lem:ray}
+For $b\in\ball$ and an integer $m_0\ge1$, one batch of $m_0$ interior
+subgradients estimates $f(b)-f(0)$ with error at most $2/m_0$.
+\end{lemma}
+\begin{proof}
+Take the mean of $g_{t_j b}^\top b$ at $t_j=(j-1/2)/m_0$, $1\le j\le m_0$.
+These are subgradients of $t\mapsto f(tb)$, ordered between the left and
+right derivatives at the sample points and bounded by one in absolute value.
+On each open mesh interval the error in the integral is at most the interval
+length times the oscillation of the one-sided slopes there. The oscillations
+sum to at most two by monotonicity. Lipschitz continuity gives the integral
+identity up to the endpoints. All query points are interior even when
+$\norm b=1$.
+\end{proof}
+
+We use $m_0=n^{200}$ and can execute all rays for an entire batch at once.
+With values, the single baseline $f(0)$ can be queried in the same round.
+
+\section{Curvature in a Gaussian frame}\label{sec:curvature}
+
+For a symmetric precision matrix $Q\succeq I$ let $S=Q^{1/2}$, $R=S^{-1}$
+with symmetric roots. Write $W\sim N(0,I_d)$ and
+\[
+ F_Q(x)=\E e(x+RW),\qquad \norm{w}_Q^2=w^\top Qw.
+\]
+Matrix norms are operator norms. At $z$, let $g,H$ be the gradient and
+Hessian at zero of $w\mapsto F_Q(z+Rw)$. Thus the derivatives are in
+whitened displacement coordinates. We have
+\begin{equation}\label{eq:physical}
+ \norm g\le5,\qquad 0\preceq H\preceq5I,\qquad \norm{SHS}\le5\norm S.
+\end{equation}
+Indeed, Gaussian integration by parts gives
+$b^\top H b=\E[(b^\top W)\nabla e(z+RW)^\top Rb]$, bounded in absolute
+value by $5\norm b\norm{Rb}$. Replace $b$ by $Sb$ for the last bound.
+Here and below one may first convolve the Lipschitz function with a vanishing
+Gaussian, preserving convexity and its Lipschitz bound. Derivatives of the
+fixed Gaussian density then justify passage to the limit.
+
+\subsection{Parameters for the Gaussian method}
+
+In Sections~\ref{sec:curvature}--\ref{sec:termination} assume $\lambda\le d$;
+this includes the entire first regime of Table~\ref{tab:bounds}. With
+\eqref{eq:scale}, use
+\begin{equation}\label{eq:constants}
+\begin{aligned}
+ L&=10^6\sqrt\lambda, & D&=10^6 d L\lambda, & \Aend&=D^2/\eps,\\
+ \tmin&=n^{-12}, & \tmax&=\frac{1}{128\cdot10^6 d^{2/3}\lambda^{1/3}},
+       & \tau&=\frac{1}{8\sqrt d L},\\
+ \rho&=\sqrt\lambda/6, & T&=\left\lceil10^{12}d^{2/3}\lambda^{4/3}\right\rceil,
+       & \eta&=n^{-150}.
+\end{aligned}
+\end{equation}
+Since $\lambda>32$, $d\le n/10^{14}$ and $\lambda\le d$, we have
+\begin{equation}\label{eq:budgets}
+ L\le n,\quad D,T\le n^3,\quad 2\Aend\le n^8,\quad
+ \tmin<\tmax\le\tau/8,\quad D\tmax\ge\rho.
+\end{equation}
+In particular $8\tmax/\tau=(\lambda/d)^{1/6}/2$ and
+$D\tmax/\rho=(6\cdot10^6/128)d^{1/3}\lambda^{2/3}$.
+
+\subsection{Two comparisons for the same Hessian}
+
+For a convex $5$-Lipschitz $\ell:\R^d\to\R$, put
+$G_C(w)=\E\ell(w+C^{1/2}W)$ and $M=\nabla^2 G_I(0)$.
+
+\begin{lemma}[Translation and covariance reduction]\label{lem:compare}
+For $\norm w\le1/(4L)$,
+\begin{equation}\label{eq:translate}
+ \tfrac12 M-\eta I\preceq\nabla^2G_I(w)\preceq2M+\eta I.
+\end{equation}
+For every orthogonal projection $P$ and $0\preceq C\preceq I-\tau P$,
+\begin{equation}\label{eq:shrink}
+ G_I(0)-G_C(0)\ge\tfrac{\tau}{4}\tr(PM)-d\eta.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Smooth $\ell$ first. Its second directional derivative $\ell_{bb}$ is
+nonnegative for every unit vector $b$. We compare densities against this
+derivative, controlling its tails without a bound on its supremum. For
+$Z\sim N(m,C)$ with $I/2\preceq C\preceq I$, take a Lipschitz cutoff
+$0\le\chi\le1$ with $\norm{\nabla\chi}\le10$. Integration by parts gives
+\begin{align*}
+ \E[\chi(Z)\ell_{bb}(Z)]
+ &=\E\big[\ell_b(Z)\{\chi(Z)b^\top C^{-1}(Z-m)-\chi_b(Z)\}\big]\\
+ &\le5(10+\sqrt2)\Pr\{Z\in\operatorname{supp}\chi\}^{1/2}.
+\end{align*}
+Here $|\ell_b|\le5$ and the Gaussian score has second moment at most two.
+
+For $w\ne0$ write $b_0=w/\norm w$. On $|b_0^\top z|\le L$ the ratio of
+the $N(w,I)$ density to the standard density is
+$\exp(w^\top z-\norm w^2/2)\in[1/2,2]$. Cover the complement by a cutoff
+equal to one there and supported on $|b_0^\top z|\ge L/2$. Its support
+has probability at most $2\exp(-L^2/16)$ under either law. The displayed
+tail bound is then less than $\eta/4$. Integration on the central region
+and the two tail estimates prove \eqref{eq:translate}; $w=0$ is immediate.
+
+Next put $k=\operatorname{rank}P$. For $0\le t\le\tau$ the log density
+ratio of $N(0,I-tP)$ to $N(0,I)$ on $\norm{Pz}^2\le k+\sqrt d L$ satisfies
+\[
+ -\frac k2\log(1-t)-\frac{t}{2(1-t)}\norm{Pz}^2
+ \ge-\frac{t}{2(1-t)}(\sqrt d L+kt)>-\log 2.
+\]
+Under the standard law a cutoff for the complement can be supported on
+$\norm{Pz}^2\ge k+\sqrt d L/2$ with probability at most $e^{-10^4\lambda}$.
+Indeed exponential Markov with the chi-square moment generating function
+gives $\Pr\{\chi_k^2\ge k+2\sqrt{ks}+2s\}\le e^{-s}$. For $s=10^4\lambda$,
+$2\sqrt{ks}+2s\le\sqrt d L/2$ since $\lambda\le d$. The two cutoff radii
+differ by at least $\sqrt d L/(4\sqrt{d+\sqrt d L})>1/10$. The cutoff error
+is again less than $\eta/4$. It follows that
+$\nabla^2G_{I-tP}(0)\succeq M/2-\eta I$. Differentiating the Gaussian density,
+\[
+ -\frac{d}{dt}G_{I-tP}(0)=\tfrac12\tr\big(P\nabla^2G_{I-tP}(0)\big).
+\]
+Integrate to $\tau$. A further covariance reduction can only decrease the
+expectation, by adding independent centered Gaussian noise and applying
+conditional Jensen. Removing the initial smoothing proves the lemma.
+\end{proof}
+
+For $\ell(w)=e(z+Rw)$ we have $M=H$. In particular, taking $P=I$ in
+\eqref{eq:shrink} yields
+\begin{equation}\label{eq:tracefloor}
+ F_Q(z)-e_*\ge \tfrac\tau4\tr H-d\eta.
+\end{equation}
+These are deterministic comparisons. The projection in \eqref{eq:shrink}
+can be chosen after observing the entire batch.
+
+\section{Acceleration with a changing precision matrix}\label{sec:update}
+
+Initialize $A=1$, $Q=I$ and $x=v=0$. Stop as soon as $A\ge\Aend$, returning
+$\pi x$. Allow at most $T$ updates and check $\norm S,\norm x,\norm v\le n^9$
+before each update. Return zero if a check fails, a step cannot be found,
+or the update limit is reached without attaining the target weight.
+
+For a trial $\theta\in[\tmin,\tmax]$ define
+\begin{equation}\label{eq:trial}
+ B=\frac{A}{1-\theta},\quad a=\theta B=B-A,\quad
+ y=(1-\theta)x+\theta v,\quad z=y+Rs.
+\end{equation}
+Call a step \emph{accurate} if $\Hhat\succeq0$ and the following hold, with
+$g,H$ at $z$ in the old frame:
+\begin{equation}\label{eq:accuracy}
+\begin{aligned}
+ &\norm s\le\rho,\qquad \theta=\tmax\ \text{or}\ \norm s\ge\rho/4,\\
+ &\norm{\ghat-g},\ \norm{\Hhat-H}\le n^{-100},\qquad
+ r_s=s+\theta a\ghat,\qquad \norm{r_s}\le n^{-60}.
+\end{aligned}
+\end{equation}
+The batch procedure in Section~\ref{sec:batch} tests only the observable
+conditions, not the errors relative to $g,H$. With the minimum applied to
+eigenvalues, set
+\begin{equation}\label{eq:update}
+\begin{aligned}
+ \beta&=\frac{a}{256LD}, & \Delta&=\min\{I,\beta\Hhat\}, & Q_+&=S(I+\Delta)S,\\
+ v_+&=v-aR\ghat, & x_+&=z, & A_+&=B.
+\end{aligned}
+\end{equation}
+In particular, the dual step uses the \emph{old} inverse square root $R$.
+The algorithm needs neither $u$ nor $e_*$.
+
+\subsection{Interpolation with an unsmoothed minimizer}
+
+Fix one update. Define
+\[
+ p=S(u-v),\qquad h=\theta p-s=S\big((1-\theta)x+\theta u-z\big),\qquad
+ J=(1-\theta)F_Q(x)+\theta e_*.
+\]
+\begin{lemma}[Interpolation]\label{lem:focus}
+For every $h$ as above,
+\begin{equation}\label{eq:coarse}
+ J\ge F_Q(z)+g^\top h-\theta\tr H.
+\end{equation}
+If $0<t\le1$ and $t\norm h\le1/(4L)$, then
+\begin{equation}\label{eq:fine}
+ J\ge F_Q(z)+g^\top h+\tfrac t4 h^\top Hh-2\theta\tr H
+                         -\eta(t\norm h^2+\theta d).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Let $\ell(w)=e(z+Rw)$. Interpolate $x+RW$ with the fixed point $u$.
+Convexity gives $J\ge\E\ell(W+h-\theta W)$. The tangent inequality at $W$
+and the identity $\E[W^\top\nabla\ell(W)]=\tr H$ give \eqref{eq:coarse}.
+For the refinement, use the same $W$ to interpolate again, now with $z+RW$:
+\begin{align*}
+ (1-t)F_Q(z)+tJ&\ge\E\ell(W+th-t\theta W)\\
+ &\ge G_I(th)-t\theta\tr\nabla^2G_I(th).
+\end{align*}
+The last line uses the tangent at $W+th$ and integration by parts.
+By \eqref{eq:translate} on the segment $[0,th]$, Taylor's formula bounds
+$G_I(th)$ below by
+\[
+ F_Q(z)+t g^\top h+\tfrac{t^2}{4}h^\top Hh-\tfrac{t^2\eta}{2}\norm h^2.
+\]
+Use the upper bound of \eqref{eq:translate} for the trace, subtract
+$(1-t)F_Q(z)$ and divide by $t$. This proves \eqref{eq:fine} without a
+bound on $\norm{S(u-x)}$.
+\end{proof}
+
+\subsection{The potential inequality}
+
+Use the nonnegative potential
+\begin{equation}\label{eq:potential}
+ V=A(F_Q(x)-e_*)+\tfrac12\norm{S(u-v)}^2.
+\end{equation}
+Here $V_+$ denotes the same expression at $(A_+,Q_+,x_+,v_+)$.
+
+\begin{proposition}[One accurate update]\label{prop:step}
+Suppose $1\le A<\Aend$, $Q\succeq I$, $V\le D^2/8$ and
+\eqref{eq:accuracy} holds. Then
+\begin{equation}\label{eq:step}
+ V_++\frac{\norm s^2}{2\theta^2}
+ \le V+1024LD\log\det(I+\Delta)+n^{-40}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+\emph{Establishing the radius.}
+The two identities that relate the primal displacement and the dual update are
+\begin{equation}\label{eq:drift}
+\begin{aligned}
+ S(u-v_+)&=p+a\ghat=(h+r_s)/\theta,\\
+ -B\ghat^\top h+\tfrac12\norm{p+a\ghat}^2-\tfrac12\norm p^2
+ &=\frac{\norm{r_s}^2-\norm s^2}{2\theta^2}.
+\end{aligned}
+\end{equation}
+They follow by expansion using $a=B\theta$. Since $B(J-e_*)=A(F_Q(x)-e_*)$,
+multiplying \eqref{eq:coarse} by $B$ and using \eqref{eq:drift} gives
+\begin{equation}\label{eq:radius}
+ B(F_Q(z)-e_*)+\tfrac12\norm{p+a\ghat}^2+\frac{\norm s^2}{2\theta^2}
+ \le V+a\tr H+E_0,
+\end{equation}
+where $E_0=B n^{-100}\norm h+\norm{r_s}^2/(2\theta^2)$.
+As $\theta\le\tau/8$, \eqref{eq:tracefloor} shows
+$a\tr H\le B(F_Q(z)-e_*+d\eta)/2$.
+We have $\norm p\le D/2$, $\norm h\le D+\rho\le n^4$, $B\le2\Aend\le n^8$
+and $\theta^{-1}\le n^{12}$. Thus $E_0+Bd\eta<n^{-70}$. Absorbing the
+trace in \eqref{eq:radius} gives $\norm s\le D\theta$. Whether the weight
+is maximal or not, \eqref{eq:budgets} and \eqref{eq:accuracy} now give
+$D\theta\ge\rho/4$. Consequently $\norm h\le2D\theta$ and we may choose
+\begin{equation}\label{eq:mix}
+ t=\frac{1}{32LD\theta}\le1,\qquad t\norm h\le\frac{1}{16L}.
+\end{equation}
+
+\smallskip\noindent
+\emph{Changing the dual metric.}
+Repeat \eqref{eq:radius} with \eqref{eq:fine}. On the right, replace $a\tr H$
+by $2a\tr H-(Bt/4)h^\top Hh+B\eta(t\norm h^2+\theta d)$.
+By \eqref{eq:drift}, changing the metric from $Q$ to $Q_+$ increases the
+dual term by
+\[
+ \frac{\norm{h+r_s}_\Delta^2}{2\theta^2}
+ \le \frac{\beta}{\theta^2}h^\top Hh
+     +\frac{\beta n^{-100}\norm h^2+\norm{r_s}^2}{\theta^2}.
+\]
+Indeed $0\preceq\Delta\preceq I$ and $\Delta\preceq\beta\Hhat$.
+Since $\beta/\theta^2=Bt/8$, the curvature term covers the first summand.
+The Hessian error is at most $n^{8-100+8+24}=n^{-60}$, using $\beta\le n^8$.
+The remaining errors $E_0+B\eta(t\norm h^2+\theta d)+\norm{r_s}^2/\theta^2$
+sum to less than $n^{-60}$. Including the change in the primal term gives
+\begin{equation}\label{eq:split}
+ V_++\frac{\norm s^2}{2\theta^2}
+ \le V+2a\tr H-B\big[F_Q(z)-F_{Q_+}(z)\big]+n^{-50}.
+\end{equation}
+
+\smallskip\noindent
+\emph{Splitting the trace.}
+Let $P$ be the spectral projection of $\beta\Hhat$ for $[1,\infty)$.
+In the old coordinates the new covariance is $(I+\Delta)^{-1}\preceq I-\tau P$,
+since it equals $I/2$ on the range of $P$ and is at most $I$ elsewhere.
+This uses $Q_+^{-1}=R(I+\Delta)^{-1}R$, not commutativity with $Q$.
+By \eqref{eq:shrink} and $2\theta\le\tau/4$,
+\[
+ B\big[F_Q(z)-F_{Q_+}(z)\big]\ge2a\tr(PH)-Bd\eta.
+\]
+On the complementary subspace apply $w\le2\log(1+w)$ for $0\le w\le1$:
+\begin{align*}
+ 2a\tr((I-P)H)&\le2a\tr((I-P)\Hhat)+2ad n^{-100}\\
+ &\le (4a/\beta)\log\det(I+\Delta)+2ad n^{-100}.
+\end{align*}
+Now $4a/\beta=1024LD$. Substitution in \eqref{eq:split} proves \eqref{eq:step}.
+The projection comes from $\Hhat$, but the covariance reduction controls
+the true $\tr(PH)$ for every projection; no spectral gap is needed.
+\end{proof}
+
+\section{Choosing the weight and step from one batch}\label{sec:batch}
+
+The point $z$ where curvature is needed is not known before the round.
+We query at a grid of centers and estimate the derivatives uniformly over
+a neighborhood of every center. The algorithm can then solve a local
+problem and select a center using only stored replies.
+
+\begin{proposition}[One batch]\label{prop:batch}
+Fix any past transcript with $1\le A<\Aend$, $Q\succeq I$ and
+$\norm S,\norm x,\norm v\le n^9$. Conditional on this transcript, one
+batch produces an accurate step with probability at least $1-n^{-30}$.
+It uses $O(n^{340})$ exact values or $O(n^{540})$ interior subgradients.
+\end{proposition}
+
+\subsection{A grid containing a suitable trial}
+
+Choose a deterministic grid of mesh at most $n^{-40}$ on $[\tmin,\tmax]$,
+including both endpoints, with at most $2n^{40}$ points. For every weight,
+not just those on the grid, let
+\[
+ \kappa=\theta a=\theta^2 B,\qquad
+ g_\theta(s)=\nabla_s F_Q(y+Rs),\qquad H_\theta(s)=\nabla_s^2F_Q(y+Rs).
+\]
+The equation $s+\kappa g_\theta(s)=0$ has a unique root $s_*(\theta)$,
+the minimizer of $\norm s^2/2+\kappa F_Q(y+Rs)$. By \eqref{eq:physical},
+$\norm{s_*(\tmin)}\le5\tmin^2 n^8<\rho/8$.
+
+The root is $n^{19}$-Lipschitz in $\theta$. To see this, write
+$\varphi(w)=F_Q(Rw)$ and $w=Sy+s_*(\theta)$. For a second parameter use
+primes. Subtracting the two equations $w+\kappa\nabla\varphi(w)=Sy$ gives
+\[
+ w-w'+\kappa(\nabla\varphi(w)-\nabla\varphi(w'))
+ =S(y-y')+(\kappa'-\kappa)\nabla\varphi(w').
+\]
+Take the inner product with $w-w'$ and use monotonicity. On subtracting
+the centers the root difference is at most
+$2\norm{S(y-y')}+5|\kappa-\kappa'|$. Now $\norm{S(v-x)}\le2n^{18}$ and
+$|d\kappa/d\theta|\le4n^8$ by \eqref{eq:trial} and \eqref{eq:budgets}.
+
+If $\norm{s_*(\tmax)}\le\rho/2$, the maximal weight is suitable.
+Otherwise continuity gives a weight with root norm $3\rho/8$. Some grid
+point then has root norm within $n^{19}n^{-40}<\rho/32$ of $3\rho/8$.
+In either case a grid weight exists for which the root is strictly inside
+the radius-$\rho$ ball and the alternative in \eqref{eq:accuracy} holds
+with room for the approximation below. Call such a weight a witness.
+
+\subsection{Uniform estimation from Gaussian scores}
+
+Independently for each grid weight, draw $m=n^{300}$ independent standard
+Gaussian vectors $W_j$. Request $e(y)$ and $e(y+RW_j)$ via \eqref{eq:extension},
+skipping samples with $\norm{W_j}>n$. This is one batch. For subgradients
+apply Lemma~\ref{lem:ray} to every projected argument. Since
+$\norm y\le n^9$ and $\norm R\le1$, all retained extension multipliers
+are at most $n^{10}$, so the error per extended value is at most
+$2n^{10}/n^{200}<n^{-180}$. The counts follow by multiplying the number
+of grid weights by $m+1$ and, for subgradients, by $n^{200}$.
+
+For fixed $\theta$ and $\norm s\le\rho$ put
+\[
+ U=W-s,\qquad b(W)=e(y+RW)-e(y),\qquad
+ q_s(W)=\exp(s^\top W-\norm s^2/2).
+\]
+Differentiating the shifted Gaussian density gives
+\begin{equation}\label{eq:scores}
+ g_\theta(s)=\E[b(W)q_s(W)U],\qquad
+ H_\theta(s)=\E[b(W)q_s(W)(UU^\top-I)].
+\end{equation}
+The constant baseline has zero derivative. In each sample mean replace
+$q_s$ by $\min(q_s,n^4)$, use zero for each skipped sample, and use the
+available value differences. Denote the gradient estimate by
+$\ghat_\theta(s)$ and the positive spectral part of the symmetric matrix
+estimate by $\Hhat_\theta(s)$.
+
+\begin{lemma}\label{lem:uniform}
+Except on an event of conditional probability at most $n^{-30}$,
+\[
+ \norm{\ghat_\theta(s)-g_\theta(s)},\quad
+ \norm{\Hhat_\theta(s)-H_\theta(s)}\le n^{-100}
+\]
+simultaneously for all grid weights and all $\norm s\le\rho$.
+\end{lemma}
+\begin{proof}
+First consider exact $b$, for which $|b(W)|\le5\norm W$. We bound the
+bias for each fixed $s$. Squaring $q_s$ changes the law of $W$ to
+$N(2s,I)$ times the factor $\exp(\norm s^2)\le n^{1/36}$. Hence every
+uncapped entry in \eqref{eq:scores} has second moment at most
+\[
+ 25 n^{1/36}\E(1+\norm W+2\rho)^6\le n^{10},
+\]
+where the expectation in this display is standard Gaussian and
+$\E\norm W^6=d(d+2)(d+4)$. The probability of capping or skipping is at most
+\[
+ \exp(-8\lambda^2/\rho^2)+\exp(-n^2/8)\le2n^{-288}.
+\]
+For the first term use the tail of $s^\top W$ at $4\lambda$ (there is no
+capping for $s=0$). For the second use $\E\exp(\norm W^2/4)=2^{d/2}$.
+Cauchy--Schwarz bounds the bias by $\sqrt2\,n^{5-144}<n^{-112}$.
+This is a uniform bound on pointwise biases, not an assertion that a
+sample remains uncapped simultaneously at all shifts.
+
+Each capped entry is bounded by $n^8$ and is $n^{10}$-Lipschitz in $s$
+on the ball: on retained samples $\norm U\le n+\rho$ and the capped
+exponential is $n^4(n+\rho)$-Lipschitz. The expectation has the same
+Lipschitz bound. Cover the ball by an $n^{-150}$-net of cardinality at
+most $(3n^{151})^d$, by packing disjoint balls of half that radius.
+For an entry at a fixed net point, Hoeffding's inequality bounds the
+probability of deviation from its capped expectation by more than $n^{-110}$ by
+\[
+ 2\exp\big(-m n^{-220}/(2n^{16})\big)=2\exp(-n^{64}/2).
+\]
+The union bound over the net, $d+d^2$ entries and at most $2n^{40}$ weights
+is less than $n^{-30}$. The extension from the net costs at most
+$2n^{10}n^{-150}$ per entry. No queries are made on the net.
+
+Finally even dependent errors of $n^{-180}$ in each extended value perturb
+any capped entry by at most $2n^{-180}n^4((n+\rho)^2+1)<n^{-170}$.
+Converting entrywise errors to vector or operator norm costs at most $d$.
+Taking the positive part costs at most another factor of two: the magnitude
+of every negative eigenvalue is bounded by the distance to the positive
+semidefinite target. These estimates give the stated error.
+\end{proof}
+
+\subsection{Extracting a step}
+
+\begin{proof}[Proof of Proposition~\ref{prop:batch}]
+For each trial initialize $s=0$ and perform $n^{11}$ iterations using the
+stored sample only:
+\begin{equation}\label{eq:iteration}
+ s\ \leftarrow\ \Proj_{\rho\ball}\left(s-n^{-9}
+              [s+\kappa\ghat_\theta(s)]\right).
+\end{equation}
+With $g_\theta$ in place of $\ghat_\theta$, this map contracts distances
+by a factor at most $1-n^{-9}$. Indeed
+$I\preceq I+\kappa H_\theta(s)\preceq n^9 I$ by \eqref{eq:physical},
+so before projection the Jacobian has spectrum in $[0,1-n^{-9}]$;
+Euclidean projection is nonexpansive. At a witness weight the root is a
+fixed point. On the event of Lemma~\ref{lem:uniform}, each step differs
+from the exact map at the same input by at most $n^{-9}\kappa n^{-100}$.
+Summing the resulting geometric series shows that the final witness
+iterate is within $\rho e^{-n^2}+\kappa n^{-100}<n^{-90}$ of its root.
+Its estimated residual is at most $n^9 n^{-90}+\kappa n^{-100}<n^{-60}$.
+
+Choose the first grid weight in increasing order whose final iterate
+satisfies $\norm s\le\rho$, the weight alternative in \eqref{eq:accuracy},
+and the estimated residual test. Evaluate the stored Hessian estimate
+there. Declare failure if no trial passes. On the simultaneous event the
+witness passes, and whichever trial is chosen is accurate. Neither the
+selection nor the iteration uses another oracle reply.
+\end{proof}
+
+\section{Global bounds for the Gaussian method}\label{sec:termination}
+
+\begin{proposition}\label{prop:gaussian}
+When $\lambda\le d$ the Gaussian method returns a point of gap at most
+$\eps/8$ except with probability at most $n^{-27}$. It uses at most $T$
+rounds with the batch sizes of Proposition~\ref{prop:batch}.
+\end{proposition}
+\begin{proof}
+Consider any prefix of accurate updates. By \eqref{eq:update}, $Q_+\succeq Q$
+and $\log\det(I+\Delta)=\log\det Q_+-\log\det Q$. Let $q=\norm S$.
+While $q\le n^9$, \eqref{eq:physical} and $\Delta\preceq\beta\Hhat$ give
+\[
+ q_+^2\le q^2+\beta(5q+n^{-100}q^2)\le q^2+6\beta q,
+ \qquad q_+\le q+3\beta.
+\]
+On every prefix $\sum a=A_{\rm final}-1\le2\Aend\le n^8$, since the
+last update starts below $\Aend$ and $\theta\le1/2$. Thus by induction
+$q\le1+3n^8<n^9$ and $\log\det Q\le18d\lambda$.
+
+Initially $V_0\le 1+5\sqrt d+1/2$ by Lemma~\ref{lem:extension}. Summing
+\eqref{eq:step} over any prefix of length at most $T$ yields
+\begin{equation}\label{eq:global}
+ V+\sum_i\frac{\norm{s_i}^2}{2\theta_i^2}
+ \le V_0+1024LD\cdot18d\lambda+Tn^{-40}<D^2/8.
+\end{equation}
+Indeed the determinant term divided by $D^2$ is $18432/10^6$, and
+$(V_0+Tn^{-40})/D^2<1/64$. This is an induction: the inequality through
+the preceding update supplies the hypothesis of Proposition~\ref{prop:step}
+for the next one. Since $Q\succeq I$, it gives $\norm v\le1+D/2$. Also
+$\norm x\le e(x)\le F_Q(x)\le2+D^2/8$ by Jensen. Both are below $n^9$,
+so no guard prevents the next batch.
+
+Each maximal weight increases $\log A$ by $-\log(1-\tmax)\ge\tmax$;
+there are at most $8\lambda/\tmax$ such steps. Each other step contributes
+at least $\rho^2/(32\tmax^2)$ to the sum in \eqref{eq:global}. Hence the
+total number on any accurate prefix is at most
+\[
+ \frac{8\lambda}{\tmax}+\frac{4D^2\tmax^2}{\rho^2}
+ =\left(\frac{1024}{10^6}+\frac{144}{128^2}\right)
+   10^{12}d^{2/3}\lambda^{4/3}<T.
+\]
+Thus the target is reached before exhaustion. Lemma~\ref{lem:extension}
+and \eqref{eq:global} give
+$f(\pi x)-f_*\le F_Q(x)-e_*\le D^2/(8\Aend)=\eps/8$.
+Condition on each accurate prefix and apply Proposition~\ref{prop:batch}.
+The probability of a first failure is at most $Tn^{-30}\le n^{-27}$.
+\end{proof}
+
+\section{Meeting every large convex subset}\label{sec:geometry}
+
+Assume now that $\lambda\ge d^{3/4}$. In the cutting-plane method a batch
+must rule out \emph{every} large convex survivor, since the survivor is chosen
+using the batch itself. The family of all convex sets in dimension at least
+two has unbounded VC dimension: points in convex position can be shattered.
+We instead find a set of controlled description complexity inside each
+survivor, and bound its mass under a single sampling law.
+
+Write $|K|$ for volume. A convex body is a compact convex set with nonempty
+interior. Call it isotropic if its uniform probability law has mean zero
+and covariance $I$. In this section $c,C$ denote absolute positive constants
+that may change between displays. The dimension thresholds are absolute.
+
+\subsection{Geometric estimates}
+
+For a body $J$ with $0\in\interior J$ write
+\[
+ J^\circ=\{a:a^\top w\le1\text{ for all }w\in J\},\qquad
+ \norm w_J=\inf\{t\ge0:w\in tJ\}=\sup_{a\in J^\circ}a^\top w.
+\]
+This gauge need not be symmetric. The geometric input is the gauge-order
+comparison of Bizeul and Klartag~\cite[Corollary 1.6]{BK}. For an isotropic
+body $J$ it implies
+\begin{equation}\label{eq:gauge}
+ \E\norm W_J\le C\log(2d).
+\end{equation}
+Indeed, for $d\ge2$ their lower Gaussian comparison bounds the expected
+gauge of a centered Gaussian of covariance $cI/\log^2 d$ by that of a
+uniform point of $J$, hence by one. Use positive homogeneity. The case
+of an isotropic interval is immediate.
+
+\begin{lemma}[Polar covering]\label{lem:polar}
+For $R_0\ge1$ and isotropic $J$, the polar $J^\circ$ has a Euclidean
+$1/(4R_0)$-net contained in $J^\circ$ of size at most
+$\exp(C R_0^2\log^2(2d))$.
+\end{lemma}
+\begin{proof}
+Use a maximal separated family $a_1,\ldots,a_M$ at the stated scale. For
+completeness, the Gaussian minoration used here follows by comparing
+$X_i=a_i^\top W$ to independent centered normals $Y_i$ of standard deviation
+$1/(4\sqrt2 R_0)$, independent of $X$. The increment variances of $X$ dominate
+those of $Y$. Along $\sqrt t X+\sqrt{1-t}Y$ differentiate the expectation of
+$\gamma^{-1}\log\sum_i\exp(\gamma x_i)$ for $\gamma>0$. Integration by parts
+gives the derivative
+\[
+ \frac{\gamma}{4}\sum_{i,j}\E[p_i p_j]
+ \big(\E(X_i-X_j)^2-\E(Y_i-Y_j)^2\big)\ge0,
+ \qquad p_i=\frac{\exp(\gamma x_i)}{\sum_j\exp(\gamma x_j)}.
+\]
+Letting $\gamma\to\infty$ yields $\E\max_i X_i\ge\E\max_i Y_i$.
+The latter is at least $c\sqrt{\log M}/R_0$ by the one-dimensional Gaussian
+tail. For example, for standard normals the maximum exceeds
+$\sqrt{\log M}/2$ with probability tending to one, and its expected negative
+part is bounded by that of the first variable; adjust the constant for
+bounded $M\ge2$. Now $\max_i X_i\le\norm W_J$, so \eqref{eq:gauge} proves
+the claim.
+\end{proof}
+
+\begin{lemma}[Marginal densities]\label{lem:marginals}
+Every $k$-dimensional orthogonal projection of the uniform probability law
+on an isotropic body, $1\le k\le d$, has density bounded by $(Ck)^k$.
+Every one-dimensional projection onto a unit vector satisfies
+$\Pr\{|Z|>t\}\le C e^{-ct}$ for $t\ge0$.
+\end{lemma}
+\begin{proof}
+The projected density $p$ is isotropic and log-concave by Brunn--Minkowski
+on parallel sections (for $k=d$ it is constant on the body). In dimension
+one the upper and lower tail functions are also log-concave, by applying
+the same inequality to caps. For instance $\Pr\{Z\ge-2\}\ge3/4$ and
+$\Pr\{Z\ge2\}\le1/4$ by Chebyshev. Extrapolate the secant of the log tail
+through these two points to $t\ge2$, and repeat for $-Z$.
+
+In particular the scalar fourth moments are bounded. For independent
+copies $Z,Z'$ in any unit direction, $\E(Z-Z')^2=2$ and $\E(Z-Z')^4\le C$.
+The second moment inequality gives $\Pr\{|Z-Z'|\ge1\}\ge c$. Thus a set
+of projected probability at least $1-c_0$ has width at least one in every
+direction, for sufficiently small absolute $c_0>0$: the probability that
+one of two independent points lies outside the set is at most $2c_0$.
+
+Use the upper semicontinuous density and a mode $z_0$ with $p(z_0)=M$.
+Log-concavity at midpoints gives
+\[
+ \int\sqrt{Mp(z)}\,dz\le\int p((z_0+z)/2)\,dz=2^k.
+\]
+Hence $\{p\ge M e^{-C_0 k}\}$ has probability at least
+$1-2^k e^{-C_0 k/2}\ge1-c_0$ for an absolute $C_0$. Starting from any point
+of this compact convex set, extend a simplex one vertex at a time. A unit
+normal to the current affine span has width at least one, so the next
+vertex can be chosen at distance at least $1/2$ from the span. The resulting
+simplex has volume at least $2^{-k}/k!$. Integrating the density lower bound
+on it yields $M\le2^k k!e^{C_0k}\le(Ck)^k$.
+\end{proof}
+
+\subsection{Inscribed sets with a common sampling law}
+
+Normalize the current body $K$ by subtracting its centroid and applying the
+inverse square root of its covariance. This invertible affine map preserves
+relative volumes and interiors. Work in the resulting isotropic coordinates.
+Set
+\begin{equation}\label{eq:geometry}
+ b=d^{1/12},\quad \delta=d^{-1/10},\quad R_0=d^{1/3},\quad
+ \sigma=\frac{R_0\delta}{10\sqrt d},\quad \mu=N(0,\sigma^2 I).
+\end{equation}
+
+\begin{lemma}[Interior certificate]\label{lem:certificate}
+For all sufficiently large $d$, every compact convex $C'\subseteq K$ with
+$|C'|\ge e^{-b}|K|$ contains in its interior an intersection $E$ of one
+ellipsoid and at most $M_d$ halfspaces, where, for absolute $C_1,C_2$,
+\begin{equation}\label{eq:complexity}
+ M_d=\left\lceil\exp(C_1 d^{2/3}\log^2(2d))\right\rceil,
+ \qquad \mu(E)\ge p_d:=\exp(-C_2 d^{7/10}).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Write $m$ for the centroid and $U^2$ for the covariance of the uniform law
+on $C'$, with $U$ positive definite and eigenvalues $s_i$. We first show
+\begin{equation}\label{eq:thin}
+ \norm m\le Cb,\qquad \sum_{s_i<\delta}\log(\delta/s_i)\le Cb\log(2d).
+\end{equation}
+Conditioning a uniform point of $K$ to belong to $C'$ increases probabilities
+by at most $e^b$. For $m\ne0$ integrate $\min\{1,Ce^{b-ct}\}$ using
+Lemma~\ref{lem:marginals} in the direction $m/\norm m$. This gives the
+first bound.
+
+Choose any $k$ eigenvectors of $U$, with index set $I_k$. The corresponding
+projection of a uniform point of $C'$ lies with probability at least $1/2$
+in the ellipsoid centered at the projected $m$ with semiaxes $\sqrt{2k}s_i$,
+$i\in I_k$. Indeed the expected squared norm after centering and dividing
+by the $s_i$ is $k$. By the ball volume formula the ellipsoid has volume
+at most $C^k\prod_{i\in I_k}s_i$. Its probability under the projected
+uniform law of $K$ is at least $e^{-b}/2$, so Lemma~\ref{lem:marginals} gives
+\begin{equation}\label{eq:product}
+ e^{-b}/2\le(Ck)^k\prod_{i\in I_k}s_i.
+\end{equation}
+If at least $\lceil b\rceil$ axes had $s_i<\delta$, choose $k=\lceil b\rceil$
+of them. Then $Ck\delta=O(d^{-1/60})$, contradicting \eqref{eq:product}
+for large $d$. Apply \eqref{eq:product} to all $k$ small axes if $k>0$:
+their sum in \eqref{eq:thin} is at most $b+\log 2+k\log(Ck\delta)$,
+which proves the second bound.
+
+The body $J=U^{-1}(C'-m)$ is isotropic. Let $\mathcal N\subset J^\circ$
+be the net of Lemma~\ref{lem:polar} and take
+\begin{equation}\label{eq:certificate}
+ E=\{m+Uw:\norm w\le R_0,\ a^\top w\le1/2\text{ for all }a\in\mathcal N\}.
+\end{equation}
+For each such $w$, approximating any point of the polar by a net point
+shows $\norm w_J\le1/2+R_0/(4R_0)=3/4$. Thus $E\subset\interior C'$.
+The ellipsoid comes from $\norm w\le R_0$, and the number of halfspaces
+is at most $M_d$.
+
+To estimate its probability under $\mu$, introduce a comparison law $\nu$
+for $Y=m+\sigma V W$, where $V$ is diagonal in the eigenbasis of $U$ with
+entries $v_i=\min(1,s_i/\delta)$. Under $\nu$ the vector $w=U^{-1}(Y-m)$
+is centered Gaussian of covariance at most $(R_0/(10\sqrt d))^2 I$.
+Thus $\Pr_\nu\{\norm w>R_0\}\le1/100$. Adding independent Gaussian noise
+to reach this isotropic covariance and using Jensen and \eqref{eq:gauge},
+\[
+ \E_\nu\norm w_J\le\frac{C R_0\log(2d)}{10\sqrt d}=o(1).
+\]
+By Markov, $\norm w_J\le1/2$ and $\norm w\le R_0$ jointly with probability
+at least $1/2$ for large $d$, so $\nu(E)\ge1/2$.
+The Gaussian relative entropy satisfies, by \eqref{eq:thin},
+\begin{align*}
+ \KL(\nu\Vert\mu)
+ &=\tfrac12\left(\norm m^2/\sigma^2+\sum_i(v_i^2-1-2\log v_i)\right)\\
+ &\le C\left(\frac{b^2d}{R_0^2\delta^2}+b\log(2d)\right)=O(d^{7/10}).
+\end{align*}
+The exponent in the first term is $2/12+1-2/3+2/10=7/10$.
+Applying the log-sum inequality to $E$ and its complement gives
+$\KL(\nu\Vert\mu)\ge\nu(E)\log(1/\mu(E))-\log2$. This proves
+\eqref{eq:complexity}. Only the comparison law depends on $C'$; the
+algorithm samples from $\mu$.
+\end{proof}
+
+\subsection{A simultaneous hitting guarantee}
+
+\begin{proposition}\label{prop:hit}
+For an absolute $d_0$, if $d\ge d_0$ and $\lambda\ge d^{3/4}$, then
+$N=n^4$ independent points from $\mu$ meet the interior of every compact
+convex $C'\subseteq K$ of relative volume at least $e^{-b}$, except with
+probability at most $n^{-30}$. Points outside $\interior K$ can be discarded.
+\end{proposition}
+\begin{proof}
+Use the countable family of intersections of at most $M_d+1$ rational
+quadratic inequalities of degree at most two, and put $p=p_d/2$.
+Every certificate in \eqref{eq:certificate} contains such an intersection
+of mass at least $p$. Indeed, slightly tighten its positive-radius ellipsoid
+and the nontrivial halfspaces, then approximate the coefficients by rationals.
+The quadratic part of the ellipsoid stays positive definite, so the
+approximations are contained in a common bounded ball. Uniform approximation
+on that ball preserves containment in the original constraints when the
+perturbation is smaller than the tightening. The lost mass tends to zero
+since the original boundaries have Gaussian measure zero.
+
+On any $2N$ points the number of different index sets cut out by this
+family is at most
+\[
+ (4N)^{C(d+1)^2(M_d+1)}.
+\]
+Lift a point to its monomials of degree at most two. A single inequality
+is a halfspace in dimension at most $(d+1)^2$, with at most
+$(4N)^{C(d+1)^2}$ patterns by the hyperplane arrangement bound. Equality
+on a finite sample can be included by a small threshold adjustment.
+Multiply the counts for the intersection, padding with trivial constraints.
+
+If the first sample misses any member of mass at least $p$, choose the
+first such member in a fixed enumeration. Independently draw a second sample
+of size $N$. Conditional on the first, the probability of at least $Np/2$
+hits in the chosen member is at least $1/2$ by the binomial tail bound
+for $Np$ sufficiently large. Equivalently, randomly split a common sample
+of size $2N$ into two equal parts. The probability that a specified subset
+of at least $Np/2$ indices lies entirely in the second part is at most
+$2^{-Np/2}$. A union bound therefore gives miss probability at most
+\begin{equation}\label{eq:hit}
+ 2(4N)^{C(d+1)^2(M_d+1)}2^{-Np/2}\le n^{-30}.
+\end{equation}
+Indeed $\log M_d=O(d^{2/3}\log^2(2d))=o(d^{3/4})$ and
+$\log(1/p)=O(d^{7/10})=o(d^{3/4})$. As $\log n\ge d^{3/4}$, we may take
+$d_0$ such that $C(d+1)^2(M_d+1)\le n$ and $Np\ge n^3$ throughout the
+regime. Lemma~\ref{lem:certificate} completes the proof, since every
+certificate lies in $\interior C'\subseteq\interior K$.
+\end{proof}
+
+\section{Volume cuts and the combined bound}\label{sec:cuts}
+
+Start with $K=\ball$. While $K$ has positive volume, normalize it as in
+Section~\ref{sec:geometry}, draw the batch of Proposition~\ref{prop:hit},
+discard points outside the normalized interior, and transform the retained
+points back. Call these points probes. The centroid and covariance are
+operations on a known ball intersected with known halfspaces; no oracle for
+an unknown body is used. In the original coordinates form a normal $q_x$
+at each probe $x$, as specified below. If any $q_x=0$, return that $x$.
+Otherwise perform the update
+\begin{equation}\label{eq:cuts}
+ K_+=K\cap\bigcap_{x\ \mathrm{probed}}\{y:q_x^\top(y-x)\le0\}.
+\end{equation}
+No probe is interior to $K_+$. Thus, on the simultaneous hitting event,
+$|K_+|<e^{-b}|K|$, even if the normals depend on the entire batch.
+
+\subsection{Normals for the two oracles}
+
+It suffices to retain a small near-minimizer ball whenever a probe is bad.
+In fact
+\begin{equation}\label{eq:near}
+ K_*=(1-\eps/32)u+(\eps/32)\ball\subseteq\ball,\qquad
+ f(y)-f_*\le\eps/16\quad(y\in K_*),
+\end{equation}
+since $\norm{y-u}\le\eps/16$. For any probe of gap greater than $\eps/4$
+we require $q_x^\top(y-x)<0$ for every $y\in K_*$. In particular a zero
+normal then certifies a gap at most $\eps/4$.
+
+\paragraph{Subgradients.}
+Take $q_x=g_x$. Every probe is interior to $K$ and hence to $\ball$.
+The required inequality follows directly from convexity. Record the relative
+value $f(x)-f(0)$ to error at most $\eps/32$ using the simultaneous rays of
+Lemma~\ref{lem:ray}. These are specified along with the probes, for a total
+of at most $N(1+n^{200})$ interior queries.
+
+\paragraph{Values.}
+Record each exact probe value. Put $\zeta=\eps/(1000\sqrt d)$ and
+$F(x)=\E e(x+\zeta W)$. Then $0\le F-e\le5\zeta\sqrt d=\eps/200$.
+Let $q_x$ approximate $\nabla F(x)$ in norm to $\eps/100$. If
+$f(x)-f_*>\eps/4$ and $y\in K_*$, convexity yields
+\[
+ q_x^\top(y-x)\le F(y)-F(x)+2\eps/100
+ <\left(-\tfrac{3}{16}+\tfrac1{200}+\tfrac2{100}\right)\eps<0.
+\]
+Here $x,y$ are in the ball, where differences of $e$ equal differences of $f$.
+
+For each probe average $n^{100}$ independent copies of
+\[
+ \frac{e(x+\zeta W)-e(x)}{\zeta}\,W\,\mathbf 1_{\{\norm W\le n\}}.
+\]
+Before truncation the mean is $\nabla F(x)$ by Gaussian differentiation,
+and the norm is at most $5\norm W^2$. By Cauchy--Schwarz and the tail
+estimate in Lemma~\ref{lem:uniform}, the norm of the bias is at most
+$5\sqrt{d(d+2)}\,e^{-n^2/16}<\eps/200$. Conditional on the probes, each
+coordinate is bounded by $5n^2$. Hoeffding's inequality at threshold
+$\eps/(200\sqrt d)$ and a union bound over $Nd$ coordinates give failure
+probability at most
+\[
+ 2Nd\exp\!\left(-\frac{n^{100}\eps^2}{2\cdot 200^2 d\cdot25n^4}\right)
+ \le n^{-30},
+\]
+using $\eps\ge1/n$ and $d\le n$. Thus the required accuracy holds
+simultaneously. All samples, projected arguments and the baseline in
+\eqref{eq:extension} can be specified before any reply, for a total of
+at most $1+N(1+n^{100})$ values in the round.
+
+\subsection{Termination}
+
+\begin{proposition}\label{prop:cut}
+If $d\ge d_0$ and $\lambda\ge d^{3/4}$, the cutting-plane method takes at most
+\[
+ T_{\rm cut}=1+\left\lceil d\log(32/\eps)/b\right\rceil
+\]
+rounds. Except with probability at most $n^{-25}$ it returns a point
+of gap at most $5\eps/16$.
+\end{proposition}
+\begin{proof}
+Stop at the round cap or earlier if the volume becomes zero. Unless a zero
+normal already terminated the method, return the recorded probe of smallest
+estimated relative value (or smallest exact value). Default to zero if
+there is no probe. Each round has conditional failure probability at most
+$2n^{-30}$ by Proposition~\ref{prop:hit} and the normal estimates. Since
+$T_{\rm cut}\le n^3$, the total is at most $n^{-25}$.
+
+On success a zero normal gives the claim. If all probes had gap greater
+than $\eps/4$, \eqref{eq:near} would survive every cut. This is impossible:
+zero volume excludes $K_*$, and at the round cap the volume is at most
+\[
+ e^{-b T_{\rm cut}}|\ball|<(\eps/32)^d|\ball|=|K_*|.
+\]
+Thus there is a probe of gap at most $\eps/4$. Selecting by estimates of
+error at most $\eps/32$ loses at most $2\eps/32$ more.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Use Proposition~\ref{prop:gaussian} for $\lambda\le d^{3/4}$ and
+Proposition~\ref{prop:cut} otherwise when $d\ge d_0$. In the remaining
+bounded dimensions take an $\eps/4$-net in $\ball$ of size at most
+$(1+8/\eps)^d$, obtained by maximal packing. In one batch evaluate the
+points exactly or estimate all relative values by Lemma~\ref{lem:ray}
+to accuracy $\eps/32$. The best estimated point has gap at most
+$\eps/4+2\eps/32=5\eps/16$. The dimension bound is absolute, so this
+batch is still polynomial in $d,1/\eps$.
+
+The two round bounds are $O(d^{2/3}\lambda^{4/3})$ and
+$O(d^{11/12}\lambda)$, with ratio of the displayed scales equal to
+$(\lambda/d^{3/4})^{1/3}$. Since $\lambda=\Theta(\log(2d/\eps))$,
+the choice gives \eqref{eq:depth}. All outputs lie in the ball, so even
+on failure the gap is at most two. Failure has probability at most
+$n^{-25}<0.01$ and the expected gap is at most $5\eps/16+2n^{-25}\le\eps$.
+\end{proof}
+
+\section{What a stationary maximum can reveal}\label{sec:diagnostics}
+
+The upper bound leaves open the dimension exponent at inverse-polynomial
+precision. One possible lower-bound strategy is to turn a sequence of
+bandit losses into a single function by taking their maximum, and then
+simulate each batch using only an initial segment of a hidden basis.
+We give a concrete obstruction for the cap construction motivated by
+\cite{PW}. It concerns the stationary maximum, not the time-indexed losses.
+
+Let $d=32$, $\alpha=1/\sqrt{32}$, and $h_1,\ldots,h_{32}$ be an orthonormal
+basis. Put $x_i^*=\alpha\sum_{j=i}^{32}h_j$, let $P_i$ project onto
+$\operatorname{span}\{h_i,\ldots,h_{32}\}$, and let $S_i$ be the support
+function of $\{w:\norm w\le1,\ w^\top x_i^*\le2\alpha\}$. Consider
+\[
+ f_{\rm cap}(x)=\frac{\alpha}{2}\max_{1\le i\le32}
+ \left\{0,\ 1-h_i^\top x/\alpha,\ 2S_i(P_i x)/\alpha-4\right\}.
+\]
+This is convex and $1$-Lipschitz since each scaled support term is.
+At the interior point $x=\alpha\sum_{j=1}^{16}h_j$, set $j_0=\max(0,17-i)$.
+For $j_0\le4$, the unconstrained support is feasible and
+$S_i(P_i x)/\alpha=\sqrt{j_0}$. Otherwise the cap binds. Decomposing the
+probe into its components parallel and orthogonal to $x_i^*$ gives
+\[
+ \frac{S_i(P_i x)}{\alpha}=\frac{2j_0}{j_0+16}
+ +\sqrt{1-\frac4{j_0+16}}\sqrt{\frac{16j_0}{j_0+16}}.
+\]
+This expression agrees at $j_0=4$ and is strictly increasing thereafter.
+The first support term uniquely wins, with unscaled value $2\sqrt7-2>1$.
+Its maximizing vector is unique: the parallel component is fixed by the
+active cap, and the remaining norm is used in the orthogonal direction
+of the probe. Hence the gradient of $f_{\rm cap}$ is that vector. Its
+coefficient on each $h_j$, $17\le j\le32$, is $(2-\sqrt{28})/32$.
+Subtracting the projection onto the first sixteen directions therefore
+reveals a known nonzero multiple of the entire remaining sum. In particular,
+the exact gradient cannot be determined from those first directions alone.
+
+\paragraph{Finite checks.}
+The accompanying \texttt{verify.py} checks this example, the identities in
+\eqref{eq:drift}, the exponent and constant budgets, and the Gaussian scores
+in \eqref{eq:scores} by quadrature. It also tests noncommuting covariance
+changes and rotated boxes. For a hinge with Gaussian argument of mean $m$
+and standard deviation $s>0$, the smoothed positive part is
+$m\Phi(m/s)+s\phi(m/s)$, where $\Phi,\phi$ are the standard normal distribution
+and density. Differentiating this formula gives independent numerical
+checks of the interpolation and potential inequalities for sums of hinges.
+The default sweep uses 696 instances in dimensions 4 through 32, rescaling
+parameters to exercise empty, partial and full spectral saturation. These
+finite checks are neither a proof nor an implementation of the stated
+query batches.
+
+\section*{Acknowledgments and Provenance}
+Parts of this work—including proof exploration, verification scripts, and manuscript drafting—were assisted by Antigravity and Codex. The authors directed the research, verified all mathematical arguments and computational checks, and take full responsibility for the final manuscript.
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{BJLR}
+A.~Bakhtiari, K.~Jamieson, T.~Lattimore, and L.~Ratliff.
+Adversarial bandit convex optimization with $d^{3/2}\sqrt n$ regret.
+\arxiv{2611.33531}, 2026.
+
+\bibitem{BK}
+P.~Bizeul and B.~Klartag.
+Distances between non-symmetric convex bodies: optimal bounds up to polylog.
+\href{https://arxiv.org/abs/2510.20511v3}{arXiv:2510.20511}, 2025, revised July 2026.
+
+\bibitem{Bubeck}
+S.~Bubeck.
+Convex optimization: algorithms and complexity.
+\emph{Foundations and Trends in Machine Learning}, 8(3--4):231--357, 2015.
+\arxiv{1405.4980}.
+
+\bibitem{BJLLS}
+S.~Bubeck, Q.~Jiang, Y.~T.~Lee, Y.~Li, and A.~Sidford.
+Complexity of highly parallel non-smooth convex optimization.
+\arxiv{1906.10655}, 2019.
+
+\bibitem{Ball}
+Y.~Carmon, A.~Jambulapati, Q.~Jiang, Y.~Jin, Y.~T.~Lee, A.~Sidford, and K.~Tian.
+Acceleration with a ball optimization oracle.
+\emph{Advances in Neural Information Processing Systems}, 33, 2020.
+\arxiv{2003.08078}.
+
+\bibitem{ReSQue}
+Y.~Carmon, A.~Jambulapati, Y.~Jin, Y.~T.~Lee, D.~Liu, A.~Sidford, and K.~Tian.
+ReSQueing parallel and private stochastic convex optimization.
+\arxiv{2301.00457}, 2023.
+
+\bibitem{Evron}
+I.~Evron, R.~Levinstein, M.~Schliserman, U.~Sherman, T.~Koren, D.~Soudry,
+and N.~Srebro.
+From continual learning to SGD and back: better rates for continual linear models.
+\arxiv{2504.04579}, 2025.
+
+\bibitem{FHM}
+H.~Fokkema, D.~van der Hoeven, T.~Lattimore, and J.~J.~Mayo.
+Online Newton method for bandit convex optimisation.
+\arxiv{2406.06506}, 2024.
+
+\bibitem{JST}
+A.~Jambulapati, A.~Sidford, and K.~Tian.
+Closing the computational-query depth gap in parallel stochastic convex optimization.
+\emph{Proceedings of the 37th Conference on Learning Theory}, PMLR 247:2608--2643, 2024.
+\arxiv{2406.07373}.
+
+\bibitem{OpenAI}
+OpenAI.
+\href{https://github.com/openai/math/blob/main/preprints/Subpolynomial-query-complexity-for-well-conditioned-log-concave-sampling-September-26-2026/article.pdf}{Subpolynomial query complexity for well-conditioned log-concave sampling}.
+Preprint, September 26, 2026.
+
+\bibitem{PW}
+Q.~Peng and P.~Wu.
+A dimension gap in bandit convex optimization: stochastic versus adversarial regret.
+Zenodo, 2026. \conceptdoi{10.5281/zenodo.25394601}.
+
+\bibitem{RH}
+N.~Rajaraman and Y.~Han.
+The price of hidden curvature: improved lower bounds for bandit convex optimization.
+\arxiv{2607.18652}, 2026.
+
+\bibitem{WP}
+P.~Wu and Q.~Peng.
+Stochastic bandit convex optimization below the $17/12$ dimension exponent.
+Zenodo, 2026. \conceptdoi{10.5281/zenodo.25399517}.
+
+\bibitem{ZS}
+H.~Zhou and T.~Suzuki.
+Towards the query complexity of sampling under strong log-concavity and log-Sobolev inequalities.
+\arxiv{2611.05813}, 2026.
+
+\end{thebibliography}
+\end{document}
