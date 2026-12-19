@@ -2,7 +2,7 @@
   "title": "Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publication_date": "2026-12-20",
   "creators": [
     {
@@ -14,7 +14,7 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "For convex 1-Lipschitz functions on the closed Euclidean unit ball in dimension d, we prove a randomized upper bound of O(min{d^(2/3) log^(4/3)(2d/ε), d^(11/12) log(2d/ε)}) adaptive rounds for every 0 < ε ≤ 1. Each round uses polynomially many parallel queries in d and 1/ε, either exact values alone or interior subgradients alone. The round and batch bounds hold on every execution. The objective gap is at most ε with probability at least 0.99 and in expectation. Acceleration in a shrinking Gaussian frame controls the dual metric through interpolation with an unsmoothed minimizer. A decrease in the smoothed primal value pays for saturated curvature directions. At extreme precision a separate cutting-plane argument uses simultaneous Gaussian hitting of large convex subsets to reduce the localization volume.",
+  "description": "For convex 1-Lipschitz functions on the closed Euclidean unit ball in dimension d, we prove a randomized upper bound of O(min{d^(2/3) log^(4/3)(2d/ε), d^(11/12) log(2d/ε)}) adaptive rounds for every 0 < ε ≤ 1. Each round uses polynomially many parallel queries in d and 1/ε, either exact values alone or arbitrary valid interior subgradients alone. Both caps hold on every execution. The objective gap is at most ε with probability at least 0.99 and in expectation. Randomized integration along rays makes the estimates almost surely independent of subgradient choices. In a shrinking Gaussian frame, interpolation with an unsmoothed minimizer controls the dual metric and a decrease in the smoothed primal value pays for saturated curvature directions. At extreme precision, a Gaussian gauge estimate derived by stochastic localization gives a common sampling law for hitting the interiors of large convex subsets. Together the two methods yield depth o(d log(1/ε)) uniformly for ε ≤ 1/d as d tends to infinity.",
   "language": "eng",
   "keywords": [
     "parallel convex optimization",
@@ -25,10 +25,30 @@
   ],
   "related_identifiers": [
     {
+      "identifier": "10.5281/zenodo.25423143",
+      "scheme": "doi",
+      "relation": "isVersionOf"
+    },
+    {
+      "identifier": "10.5281/zenodo.25423144",
+      "scheme": "doi",
+      "relation": "isNewVersionOf"
+    },
+    {
       "identifier": "https://github.com/zxcipo753/parallel-convex-optimization-shrinking-gaussian-frames",
       "scheme": "url",
       "relation": "isSupplementedBy",
       "resource_type": "software"
+    },
+    {
+      "identifier": "10.5281/zenodo.24766209",
+      "relation": "cites",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.5281/zenodo.25245559",
+      "relation": "cites",
+      "scheme": "doi"
     },
     {
       "identifier": "10.5281/zenodo.25394601",
@@ -36,7 +56,17 @@
       "scheme": "doi"
     },
     {
+      "identifier": "10.5281/zenodo.25398027",
+      "relation": "cites",
+      "scheme": "doi"
+    },
+    {
       "identifier": "10.5281/zenodo.25399517",
+      "relation": "cites",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.5281/zenodo.25401397",
       "relation": "cites",
       "scheme": "doi"
     }

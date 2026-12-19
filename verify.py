@@ -15,9 +15,11 @@ def require(condition, message):
 
 
 def check_ge(left, right, context, scale=0.0):
-    slack = 3e-10 * (1 + abs(left) + abs(right) + abs(scale))
-    require(math.isfinite(left - right) and left + slack >= right,
-            f'{context}: {left} < {right}, tolerance {slack}')
+    magnitude = max(abs(left), abs(right), abs(scale))
+    require(math.isfinite(magnitude) and math.isfinite(left - right), f'{context}: nonfinite')
+    slack = (left - right) / magnitude if magnitude else 0.0
+    require(slack >= -3e-10, f'{context}: {left} < {right}, normalized slack {slack}')
+    return slack
 
 
 def dot(left, right):
@@ -78,13 +80,13 @@ def outer_sum(vectors, weights):
     return product(transpose(weighted), vectors)
 
 
-def cholesky(matrix, diagonal_shift=0.0):
+def cholesky(matrix):
     lower = []
     for index, row in enumerate(matrix):
         factors = []
         for col, previous in enumerate(lower):
             factors.append((row[col] - dot(factors, previous)) / previous[col])
-        pivot = row[index] + diagonal_shift - dot(factors, factors)
+        pivot = row[index] - dot(factors, factors)
         require(pivot > 0, f'nonpositive Cholesky pivot: {pivot}')
         factors.append(math.sqrt(pivot))
         lower.append(factors)
@@ -170,6 +172,20 @@ def exact_algebra():
                     'metric increment inequality')
 
 
+def ray_checks(rng):
+    for cells in (1, 2, 8, 31):
+        nodes = [(index + Fraction(rng.randrange(1, 10**6), 10**6)) / cells
+                 for index in range(cells)]
+        require(all(index < cells * node < index + 1 for index, node in enumerate(nodes)),
+                'open ray cells')
+        kinks = nodes + [Fraction(index, 2 * cells) for index in range(2 * cells + 1)]
+        for kink in kinks:
+            for tie in (-1, 1):
+                slopes = [tie if node == kink else (1 if node > kink else -1) for node in nodes]
+                error = Fraction(sum(slopes), cells) - (1 - 2 * kink)
+                require(abs(error) <= Fraction(2, cells), 'ray quadrature at a kink')
+
+
 def cap_counterexample():
     dim = 32
     known = 16
@@ -242,39 +258,57 @@ def score_checks():
             require(abs(curvature - density(shift - offset)) < 1e-11, 'shifted Hessian score')
 
 
-def covariance_checks(rng, dim):
-    stretches = [40**(index / (dim - 1)) for index in range(dim)]
-    root = outer_sum(orthonormal_basis(rng, dim), stretches)
-    inverse = inverse_from_cholesky(cholesky(root))
-    basis = orthonormal_basis(rng, dim)
-    forward = product(basis, root)
-    backward = product(basis, inverse)
-    precision_log = min(dim, math.log(10**14 * (dim + 1) * dim**2))
+def frame_parameters(dim, bits):
+    size = 10**14 * (dim + 1) * 2**bits
+    precision_log = math.log(size)
+    require(32 < precision_log <= dim, 'Gaussian regime')
     logscale = 10**6 * math.sqrt(precision_log)
+    diameter = 10**6 * dim * logscale * precision_log
     tau = 1 / (8 * logscale * math.sqrt(dim))
     theta_limit = 1 / (128 * 10**6 * dim**(2/3) * precision_log**(1/3))
-    check_ge(tau / 8, theta_limit, 'weight cap')
+    ratio = 8 * theta_limit / tau
+    require(0 < ratio <= 1, 'weight cap')
+    require(math.isclose(ratio, (precision_log / dim)**(1/6) / 2, rel_tol=1e-12),
+            'weight ratio identity')
+    require(math.log(theta_limit) > -12 * precision_log, 'nonempty weight interval')
+    require(diameter * theta_limit >= math.sqrt(precision_log) / 6, 'witness radius')
+    require(2 * diameter**2 * 2**bits <= size**8, 'weight overshoot')
     threshold = math.sqrt(dim) * logscale
     tail_param = 10**4 * precision_log
-    for rank in range(dim + 1):
+    for rank in (0, 1, dim // 2, dim):
         check_ge(math.sqrt(rank + threshold) - math.sqrt(rank + threshold / 2),
                  0.1, 'cutoff width')
         check_ge(threshold / 2, 2 * math.sqrt(rank * tail_param) + 2 * tail_param,
                  'chi-square event')
         check_ge(-rank * math.log1p(-tau) / 2 - tau * (rank + threshold) / (2 * (1 - tau)),
                  -math.log(2), 'Gaussian density ratio')
+    return size, logscale, diameter, theta_limit, tau
+
+
+def covariance_checks(rng, dim, tau):
+    stretches = [40**(index / (dim - 1)) for index in range(dim)]
+    root = outer_sum(orthonormal_basis(rng, dim), stretches)
+    inverse = inverse_from_cholesky(cholesky(root))
+    basis = orthonormal_basis(rng, dim)
+    forward = product(basis, root)
+    backward = product(basis, inverse)
+    for rank in range(dim + 1):
         eigenvalues = [1.0] * rank + [rng.random() for _ in range(dim - rank)]
         precision = outer_sum(forward, [1 + value for value in eigenvalues])
         lower = cholesky(precision)
         covariance = inverse_from_cholesky(lower)
-        upper = outer_sum(backward, [1 - tau] * rank + [1.0] * (dim - rank))
-        difference = [add_scaled(row, other, -1) for row, other in zip(upper, covariance)]
-        cholesky(difference, diagonal_shift=3e-10)
+        factors = [1 / (1 + value) for value in eigenvalues]
+        require(all(factor <= 1 - tau * (index < rank) for index, factor in enumerate(factors)),
+                'old-frame covariance order')
+        expected = outer_sum(backward, factors)
+        error = [add_scaled(row, other, -1) for row, other in zip(expected, covariance)]
+        require(norm(list(map(norm, error))) <= 1e-10 * norm(list(map(norm, expected))),
+                'noncommuting inverse residual')
         gain = 2 * sum(math.log(row[-1] / stretch) for row, stretch in zip(lower, stretches))
         require(abs(gain - sum(map(math.log1p, eigenvalues))) < 1e-8, 'logdet telescoping')
 
 
-def body_check(rng, dim):
+def box_facet_check(rng, dim):
     basis = orthonormal_basis(rng, dim)
     rotation = transpose(basis)
     budget = dim**(1/12)
@@ -288,22 +322,90 @@ def body_check(rng, dim):
     translation = 0.5 * dot(mean, mean) / probe**2
     entropy = translation + 0.5 * sum(entry**2 - 1 - 2 * math.log(entry) for entry in factors)
     check_ge(budget + translation, entropy, 'Gaussian KL')
-    polar = [scaled(axis, sign / math.sqrt(3)) for axis in identity(dim) for sign in (-1, 1)]
-    net = [add_scaled(axis, unit_vector(rng, dim), 1 / (4 * radius)) for axis in polar]
+    facets = [scaled(axis, sign / math.sqrt(3)) for axis in identity(dim) for sign in (-1, 1)]
+    perturbed = [add_scaled(axis, unit_vector(rng, dim), 1 / (4 * radius)) for axis in facets]
     hits = 0
     for _ in range(64):
         noise = list(map(mul, factors, gaussian(rng, dim)))
         point = matvec(rotation, add_scaled(mean, noise, probe))
         coordinates = matvec(basis, point)
         whitened = [(entry - center) / width for entry, center, width in zip(coordinates, mean, widths)]
-        if norm(whitened) <= radius and max(matvec(net, whitened)) <= 0.5:
+        if norm(whitened) <= radius and max(matvec(perturbed, whitened)) <= 0.5:
             hits += 1
-            check_ge(0.75, max(matvec(polar, whitened)), 'polar net containment')
+            check_ge(0.75, max(matvec(facets, whitened)), 'perturbed box-facet containment')
             check_ge(1.0, max(map(abs, coordinates)) / math.sqrt(3), 'parent inclusion')
     require(hits > 0, 'no box checks')
 
 
-def trial(rng, dim, case, counts):
+def admissible_updates():
+    """Two active absolute values in the actual radial extension, with u = z = 0."""
+    counts = [0, 0, 0]
+    margins = {}
+    coefficients = (0.5, 0.25)
+    for dim, bits in ((256, 16), (1024, 16), (2**64, 160), (2**76, 160), (2**88, 160)):
+        size, logscale, diameter, theta_limit, tau = frame_parameters(dim, bits)
+        precision_log = math.log(size)
+        require(precision_log <= dim**0.75, 'frame selected')
+        radius = math.sqrt(precision_log) / 6
+        inverse_theta = math.ceil(1.5 / theta_limit)
+        theta = 1 / inverse_theta
+        require(inverse_theta <= size**12 and theta < theta_limit, 'trial weight')
+        require(radius / 4 <= 1 <= radius, 'nonmaximal step length')
+        root = 8 * dim
+        require(1 <= root <= size**9 and dim * math.log(2) / 2 <= root**2 / 32, 'radial tail')
+        require(math.log(8 * dim**2) - root**2 / 64 < -150 * precision_log,
+                'radial value and Hessian errors')
+        curvature = [2 * density(0) * entry / root for entry in coefficients]
+        increments = [8 * root * inverse_theta] if bits == 16 else [
+            int(factor * 256 * logscale * diameter / curvature[0]) for factor in (0.5, 1.5, 3)]
+        for increment in increments:
+            weight = inverse_theta * increment
+            old_weight = weight - increment
+            require(1 <= old_weight < diameter**2 * 2**bits and weight <= size**8, 'primal weight')
+            gradient = Fraction(-inverse_theta, increment)
+            tilt = root * gradient
+            require(abs(tilt) <= Fraction(1, 4), 'Lipschitz objective minimized at zero')
+            residual = 1 + Fraction(increment, inverse_theta) * gradient
+            require(residual == 0, 'exact step residual')
+            beta = increment / (256 * logscale * diameter)
+            clipped = [min(1, beta * entry) for entry in curvature]
+            require(all(0 <= entry <= 1 for entry in clipped), 'PSD update')
+            gain = math.fsum(map(math.log1p, clipped))
+            new_value = math.fsum(entry / math.sqrt(1 + change)
+                                  for entry, change in zip(curvature, clipped))
+            saturated = sum(entry for entry, change in zip(curvature, clipped) if change == 1)
+            check_ge(sum(curvature) - new_value, tau * saturated / 4, 'saturated trace payment')
+            for shift in ((0, 0), (1, -1), (-2, 1)):
+                displacement = [(shift[0] + 1) * inverse_theta, shift[1] * inverse_theta]
+                updated = [displacement[0] + increment * gradient, displacement[1]]
+                require(updated == scaled(shift, inverse_theta), 'old-frame displacement')
+                old_mean = scaled(shift, inverse_theta / (inverse_theta - 1))
+                require(norm(old_mean) <= root / 2 and norm(displacement) / root <= size**9,
+                        'state guards and tail radius')
+                old_value = (float(tilt) * old_mean[0] + math.fsum(
+                    coef * (2 * density(entry) + entry * math.erf(entry / math.sqrt(2)))
+                    for coef, entry in zip(coefficients, old_mean))) / root
+                before = old_weight * old_value + dot(displacement, displacement) / 2
+                require(1 <= before <= diameter**2 / 16, 'potential with room for radial tail')
+                metric = dot(clipped, [entry**2 for entry in updated])
+                after = weight * new_value + (dot(updated, updated) + metric) / 2
+                budget = before + 1024 * logscale * diameter * gain
+                slacks = {
+                    'weight cap': 1 - 8 * theta / tau,
+                    'step radius': min(1 - 1 / radius, 1 - radius / 4),
+                    'residual': 1 - abs(residual) * size**60,
+                    'potential cap': 1 - 16 * before / diameter**2,
+                    'one-step bound': check_ge(budget, after + inverse_theta**2 / 2, 'potential'),
+                }
+                for name, slack in slacks.items():
+                    margins[name] = min(margins.get(name, 1.0), float(slack))
+                counts[clipped.count(1)] += 1
+    require(all(counts) and min(margins.values()) >= 0, 'admissible update coverage')
+    print(f'PASS: {sum(counts)} admissible updates, saturated active axes (0/1/2): {counts}')
+    print('Minimum normalized slacks: ' + ', '.join(f'{key}={val:.3g}' for key, val in margins.items()))
+
+
+def stress_trial(rng, dim, case, counts):
     rows = [1, dim // 2, dim, 2 * dim + 3][case % 4]
     normals = [unit_vector(rng, dim) for _ in range(rows)]
     weights = [math.exp(rng.uniform(-4, 0)) for _ in range(rows)]
@@ -377,8 +479,9 @@ def trial(rng, dim, case, counts):
     new_value = evaluate(zero, list(map(math.sqrt, new_scales)))
     shrunk = evaluate(zero, list(map(math.sqrt, shrunk_scales)))
     check_ge(shrunk, new_value, 'covariance ordering')
-    check_ge(value - shrunk, tau * large_trace / 4, 'saturated shrink')
-    check_ge(2 * gain, beta * (trace - large_trace), 'unsaturated logdet charge')
+    check_ge(value - shrunk, tau * large_trace / 4, 'saturated shrink', value)
+    small_trace = math.fsum(entry for entry, flag in zip(eigenvalues, large) if not flag)
+    check_ge(2 * gain, beta * small_trace, 'unsaturated logdet charge')
     check_ge(2 * gain / beta + 4 * (value - new_value) / tau, trace, 'combined charge')
     new_disp = add_scaled(displacement, gradient, step_weight)
     metric = dot(clipped, [entry**2 for entry in matvec(axes, new_disp)])
@@ -396,28 +499,32 @@ def main():
     parser.add_argument('--seed', type=int, default=117)
     args = parser.parse_args()
     exact_algebra()
+    ray_checks(random.Random(args.seed))
     cap_counterexample()
     score_checks()
+    admissible_updates()
+    frame_parameters(37, 0)
+    tau = frame_parameters(256, 16)[-1]
     rng = random.Random(args.seed)
     dimensions = range(4, 33)
     for dim in dimensions:
-        covariance_checks(rng, dim)
-        body_check(rng, dim)
+        covariance_checks(rng, dim, tau)
+        box_facet_check(rng, dim)
     counts = [0, 0, 0]
     start = time.monotonic()
     sweeps = 0
     while sweeps < 24 or time.monotonic() - start < args.seconds:
         for dim in dimensions:
             try:
-                trial(rng, dim, sweeps, counts)
+                stress_trial(rng, dim, sweeps, counts)
             except AssertionError:
                 print(f'Failure: seed={args.seed}, sweep={sweeps}, d={dim}')
                 raise
         sweeps += 1
     require(all(counts), 'missing spectral branch')
-    print('PASS: cap counterexample, drift algebra, Gaussian scores, covariance and box checks')
-    print(f'PASS: {len(dimensions) * sweeps} analytic hinge trials, d=4..32, seed={args.seed}')
-    print(f'Saturation counts (none/some/all): {counts}. Finite diagnostics only.')
+    print('PASS: open-cell rays, cap example, drift, Gaussian scores, covariance and box facets')
+    print(f'PASS: {sum(counts)} rescaled hinge stress trials, d=4..32, seed={args.seed}')
+    print(f'Stress saturation (none/some/all): {counts}. Finite diagnostics only.')
 
 
 if __name__ == '__main__':
