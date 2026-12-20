@@ -2,73 +2,43 @@
   "title": "Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "version": "1.1.0",
+  "publisher": "Zenodo",
+  "version": "2.0.0",
   "publication_date": "2026-12-20",
   "creators": [
     {
       "name": "Peng, Qian",
-      "orcid": "0009-0009-2486-2485"
+      "orcid": "0009-0009-2486-2485",
+      "affiliations": []
     },
     {
       "name": "Wu, Peiwei",
-      "orcid": "0009-0008-3096-1669"
+      "orcid": "0009-0008-3096-1669",
+      "affiliations": []
     }
   ],
-  "description": "For convex 1-Lipschitz functions on the closed Euclidean unit ball in dimension d, we prove a randomized upper bound of O(min{d^(2/3) log^(4/3)(2d/ε), d^(11/12) log(2d/ε)}) adaptive rounds for every 0 < ε ≤ 1. Each round uses polynomially many parallel queries in d and 1/ε, either exact values alone or arbitrary valid interior subgradients alone. Both caps hold on every execution. The objective gap is at most ε with probability at least 0.99 and in expectation. Randomized integration along rays makes the estimates almost surely independent of subgradient choices. In a shrinking Gaussian frame, interpolation with an unsmoothed minimizer controls the dual metric and a decrease in the smoothed primal value pays for saturated curvature directions. At extreme precision, a Gaussian gauge estimate derived by stochastic localization gives a common sampling law for hitting the interiors of large convex subsets. Together the two methods yield depth o(d log(1/ε)) uniformly for ε ≤ 1/d as d tends to infinity.",
+  "description": "We give a round versus batch size tradeoff for minimizing a fixed convex 1-Lipschitz function on the Euclidean unit ball in dimension d. With L = log(2d/ε) and 1 ≤ k ≤ ⌈log(2d)⌉, a randomized strategy uses O(√d (2d)^(1/k) L^60) adaptive rounds and (2d/ε)^O(k) calls per round. Either exact values alone or arbitrary valid interior subgradients alone suffice. The caps hold on every execution. The output has gap at most ε with probability at least 0.99 and in expectation. The strategy uses unrestricted local computation and may require nonuniform finite advice. Every fixed exponent 1/2 + η with η > 0 is attainable up to logarithms with polynomial batches whose degree depends on η. The endpoint gives square-root depth up to logarithms with quasipolynomial batches.\n\nCuts on posterior predictions of a Gaussian mean and factor are counted by a log determinant. A scalar Gaussian experiment and a terminal curvature estimate bound the cost of the mean increments. A separate algorithm gives O(d^(7/12) L^5) rounds at width O(d^5 L^9/ε^2). A multiscale construction forces an Ω(d^(7/12)) sum of powered displacements over every subdivision of a prescribed doubling with near-optimal Gaussian checkpoints. A stable covariance path permits O(√d L^4) rounds. For L ≥ √d a Gaussian envelope gives O(√d log(2d+2) L) rounds at polynomial width. For ℓ = log(1/ε) ≥ (1/4+c) log d and fixed c > 0, a fixed hard objective forces Ω(min{√(dℓ), d}) rounds for every fixed polynomial width in d and 1/ε, even with joint values and gradients. A midpoint argument matches this in order for ℓ ≥ c′d and fixed c′ > 0.",
   "language": "eng",
   "keywords": [
     "parallel convex optimization",
     "adaptive query complexity",
+    "conditional means",
     "Gaussian smoothing",
-    "acceleration",
-    "cutting planes"
+    "Hermite polynomials",
+    "cutting planes",
+    "oracle lower bounds"
   ],
   "related_identifiers": [
     {
-      "identifier": "10.5281/zenodo.25423143",
       "scheme": "doi",
+      "identifier": "10.5281/zenodo.25423143",
       "relation": "isVersionOf"
     },
     {
-      "identifier": "10.5281/zenodo.25423144",
-      "scheme": "doi",
-      "relation": "isNewVersionOf"
-    },
-    {
-      "identifier": "https://github.com/zxcipo753/parallel-convex-optimization-shrinking-gaussian-frames",
       "scheme": "url",
+      "identifier": "https://github.com/zxcipo753/parallel-convex-optimization-shrinking-gaussian-frames",
       "relation": "isSupplementedBy",
       "resource_type": "software"
-    },
-    {
-      "identifier": "10.5281/zenodo.24766209",
-      "relation": "cites",
-      "scheme": "doi"
-    },
-    {
-      "identifier": "10.5281/zenodo.25245559",
-      "relation": "cites",
-      "scheme": "doi"
-    },
-    {
-      "identifier": "10.5281/zenodo.25394601",
-      "relation": "cites",
-      "scheme": "doi"
-    },
-    {
-      "identifier": "10.5281/zenodo.25398027",
-      "relation": "cites",
-      "scheme": "doi"
-    },
-    {
-      "identifier": "10.5281/zenodo.25399517",
-      "relation": "cites",
-      "scheme": "doi"
-    },
-    {
-      "identifier": "10.5281/zenodo.25401397",
-      "relation": "cites",
-      "scheme": "doi"
     }
   ]
 }

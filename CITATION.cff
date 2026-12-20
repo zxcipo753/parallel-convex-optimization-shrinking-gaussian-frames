@@ -1,14 +1,13 @@
 cff-version: 1.2.0
-message: "Please cite the manuscript when using these results or the accompanying verification script."
+message: "Please cite the manuscript when using these results or the companion checks."
 title: "Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames"
-version: "1.1.0"
-doi: "10.5281/zenodo.25423143"
+version: 2.0.0
 date-released: "2026-12-20"
 authors:
   - given-names: Qian
     family-names: Peng
-    orcid: "https://orcid.org/0009-0009-2486-2485"
     email: qianpeng@student.unimelb.edu.au
+    orcid: "https://orcid.org/0009-0009-2486-2485"
   - given-names: Peiwei
     family-names: Wu
     orcid: "https://orcid.org/0009-0008-3096-1669"
@@ -17,28 +16,21 @@ contact:
     family-names: Peng
     email: qianpeng@student.unimelb.edu.au
 repository-code: "https://github.com/zxcipo753/parallel-convex-optimization-shrinking-gaussian-frames"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25423143"
+    description: "Zenodo concept DOI for all versions of the paper"
 preferred-citation:
   type: unpublished
   title: "Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames"
   authors:
     - given-names: Qian
       family-names: Peng
+      email: qianpeng@student.unimelb.edu.au
       orcid: "https://orcid.org/0009-0009-2486-2485"
     - given-names: Peiwei
       family-names: Wu
       orcid: "https://orcid.org/0009-0008-3096-1669"
   year: 2026
-  version: "1.1.0"
-  doi: "10.5281/zenodo.25423143"
-  url: "https://github.com/zxcipo753/parallel-convex-optimization-shrinking-gaussian-frames"
-references:
-  - type: unpublished
-    title: "Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames"
-    authors:
-      - given-names: Qian
-        family-names: Peng
-      - given-names: Peiwei
-        family-names: Wu
-    year: 2026
-    doi: "10.5281/zenodo.25423144"
-    notes: "Previous release."
+  version: 2.0.0
+  url: "https://doi.org/10.5281/zenodo.25423143"
