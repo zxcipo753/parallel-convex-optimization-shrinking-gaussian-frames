@@ -2,42 +2,75 @@
 
 [Qian Peng](https://orcid.org/0009-0009-2486-2485) and [Peiwei Wu](https://orcid.org/0009-0008-3096-1669) · 21 December 2026
 
-[Read the paper](main.pdf) · [LaTeX source](main.tex) · [Companion checks](verify.py) · [Zenodo archive for all editions](https://doi.org/10.5281/zenodo.25423143)
+[Paper](main.pdf) · [LaTeX source](main.tex) · [Companion checks](verify.py) · [Zenodo archive for all editions](https://doi.org/10.5281/zenodo.25423143)
 
-## How many batches are needed?
+## A uniform square-root round bound
 
-Consider a fixed convex 1-Lipschitz function on the Euclidean unit ball in dimension $d$. Each batch is chosen before any of its answers arrive. The algorithms use either exact function values alone or arbitrary interior subgradients alone. The output has expected error at most $\varepsilon$ and achieves error at most $\varepsilon$ with probability at least 0.99.
+Theorem 1 gives one randomized algorithm for minimizing a fixed convex 1-Lipschitz function on the closed Euclidean unit ball. Choose either exact values alone or arbitrary interior subgradients alone. Ties may be resolved using the entire current batch and all past replies. All queries in a batch are fixed before any answer arrives.
 
-Write $P=2d/\varepsilon$, $L=\log P$, and $u=(2d)^{1/k}$ for an integer $1\le k\le\lceil\log(2d)\rceil$.
+Write $P=2d/\varepsilon$ and $L=\log P$. The worst-case bounds are $O(\sqrt d\,L^{13/4})$ adaptive rounds, $P^{O(1)}$ queries per round and $P^{O(1)}$ sequential local arithmetic operations per round. The degrees are universal. The output $X$ is always feasible and satisfies
 
-| Result | Adaptive rounds | Queries per round | Local computation |
+$$
+\Pr\{f(X)-f_*\le\varepsilon\}\ge0.99,\qquad \mathbb E[f(X)-f_*]\le\varepsilon .
+$$
+
+The algorithm uses no advice, prior on objectives, minimax game, exact integration or optimization oracle. One subtraction of the common value offset before rounding and each comparison at the oracle boundary have unit cost. The work polynomial has very large degrees and depends on $1/\varepsilon$. The round count measures oracle adaptivity. Sequential work within a round can be substantial.
+
+## Guide to the proof
+
+- Section 2 fits a Gaussian law into a new frame at each doubling of inverse temperature. A continuous spectral correction is used only for auxiliary measurements.
+- Section 3 turns a rejected local step into a separating cut. Two convex minimizations control the change of prediction at a fixed price.
+- Section 4 uses signed interpolation for a curvature residual, absolute weights for the matrix to invert and positive weights for the tangent potential.
+- Section 5 computes the price before predicting. A product of nonnegative processes controls simultaneous repetitions under joint replies.
+- Section 6 estimates the drift of the conditional square with two probes sharing an outer Gaussian point. It gives the finite arithmetic, worst-case guards and final selection rule.
+
+## Other bounds
+
+Theorem 1 improves the logarithmic exponent of the fixed-polynomial query result and removes the growing degree needed to approach square-root rounds in the uniform array tradeoff. The earlier constructions retain separate guarantees for batch size, arithmetic and very high precision. Put $u=(2d)^{1/k}$ for integers $1\le k\le\lceil\log(2d)\rceil$ and $n_f=e^{16}P$.
+
+| Theorem and construction | Adaptive rounds | Queries per round | Local computation |
 | --- | --- | --- | --- |
-| Theorem 1, two probes | $O(\sqrt d\,L^{7/2})$ | $(e^{16}P)^{320}$ | Unrestricted, finite advice allowed |
-| Theorem 2, coefficient array | $O(\sqrt d\,uL^{7/2})$ | $(e^{16}P)^{320}(2d)^{3k/4}$ | Unrestricted, finite advice allowed |
-| Theorem 3, spectral floor | $O(d^{7/12}L^5)$ | $P^{O(1)}$ | Uniform, $P^{O(1)}$ total work |
-| Theorem 3, priced cuts | $O(\sqrt d\,uL^{48})$ | $P^{O(k)}$ | Uniform, $P^{O(k)}$ total work |
+| 1 · Two probes and priced cuts | $O(\sqrt d\,L^{13/4})$ | $P^{O(1)}$ | Uniform, $P^{O(1)}$ |
+| 2 · Squared nodes and two probes | $O(\sqrt d\,L^{7/2})$ | $n_f^{320}$ | Unrestricted, finite advice allowed |
+| 3 · Squared nodes and an array | $O(\sqrt d\,uL^{7/2})$ | $n_f^{320}(2d)^{3k/4}$ | Unrestricted, finite advice allowed |
+| 4 · Spectral floor | $O(d^{7/12}L^5)$ | $P^{O(1)}$ | Uniform, $P^{O(1)}$ |
+| 4 · Priced cuts and an array | $O(\sqrt d\,uL^{48})$ | $P^{O(k)}$ | Uniform, $P^{O(k)}$ |
+| 5 · Continuous array | $O(\sqrt d\,uL^{60})$ | $P^{O(k)}$ | Unrestricted, finite advice allowed |
+| 6 · Joint Gaussian optimization | $O(d^{7/12}L^5)$ | $O(d^5L^9/\varepsilon^2)$ | Unrestricted |
 
-Theorem 1 uses a standard split-sample identity. Two conditionally independent probes share an outer Gaussian draw. Their inner product estimates a squared curvature residual for each objective. Averaging these squares over the posterior preserves linearity in its weights and avoids reconstructing high-degree Hermite tensors.
-
-The uniform algorithms count sequential local work. They charge unit cost for subtracting $f(0)$ before rounding a value and for comparisons at the oracle boundary. The round bounds measure adaptivity. Parallel computational depth remains open. For fixed $k$, the polynomial bounds on batch size and uniform work are in $d$ and $1/\varepsilon$. At exponentially small error these bounds can be exponential in $\log(1/\varepsilon)$.
-
-For $\varepsilon=d^{-p}$ with fixed $p>1/4$, Theorem 7 gives a lower bound of $\Omega_p(\sqrt{d\log d})$ rounds at any fixed polynomial width. This leaves a factor of order $\log^3 d$ between the lower bound and Theorem 1.
+For $\ell=\log(1/\varepsilon)\ge(1/4+c)\log d$ with fixed $c>0$, Theorem 8 requires $\Omega(\min\{\sqrt{d\ell},d\})$ rounds at every fixed polynomial width in $d,1/\varepsilon$. For $\varepsilon=d^{-p}$ with fixed $p>1/4$, the upper and lower scales differ by a factor of order $\log^{11/4}(2d)$. For $\ell=\Omega(d)$, Theorems 7 and 8 give order $d$. Theorem 9 studies the cost of charging Gaussian displacements across subdivisions of one doubling and gives a separate upper bound under covariance stability. Its displacement estimate limits that proof method.
 
 ## Reproduce the checks
 
-Run these commands from the directory containing the paper. The verifier uses Python 3.8 or later and the standard library. The quick run reduces the number of numerical trials. Both runs use fixed seeds.
+Run from the directory containing the paper. Python 3.8 or later and its standard library suffice.
 
-```sh
+~~~sh
 python3 -I -B -W error verify.py --quick
 python3 -I -B -W error verify.py
-```
+~~~
 
-A successful run ends with `PASS | four finite suites and regression cases`. The four suites cover Gaussian frame identities, paired residual observations, interpolation at squared nodes, and steps of the uniform algorithms. Exact identities and numerical examples test parts of the analytic proofs. The script does not solve the full minimax game or certify the theorems for all inputs.
+Both commands run five suites and finish with `PASS | five finite suites and regression cases`. The four comparison suites are `frame_checks`, `residual_checks`, `node_checks` and `uniform_checks`. The fifth suite, `square_root_checks`, exercises Theorem 1. Its fixed runs use seed 913 and 8 workloads in quick mode or 64 in the default mode. To run only the fifth suite on a clock, use
+
+~~~sh
+python3 -I -B -W error verify.py --square-root-only --seed 913 --seconds 60
+~~~
+
+The timed mode runs at least two workloads and checks elapsed time between workloads. It may skip the scalar chart experiment near the end. The number of completed tests and the overrun vary by machine. Each workload uses seed $19000+913+j$ for the component tests and $913+j$ for the scalar experiment at zero-based index $j$ with the default seed.
+
+| Fifth-suite routine | Scope |
+| --- | --- |
+| `algebra`, `ray_ties`, `product_tree` | Rational interpolation, slack and tie examples, a finite product tree, and numerical radial and schedule checks |
+| `integrated`, `solve`, `Predict.cut` | Rescaled scalar problems with variable mean and factor, four temperature doublings, both interfaces, acceptances and cuts |
+| `compare_aux` | Differences in auxiliary inputs divided by $\eta$ against a fixed reference. The forced first pass is counted separately. At the last resolution both formulas share the outer grid. |
+| `drift`, `raw_pair`, `fourier_price` | Scalar and two-dimensional drift examples, noisy probe pairs and negative controls |
+| `matrix_path`, `guard_controls` | Inverse increments, noncommuting updates, trace resets, the proposed covariance column and low-curvature examples |
+
+The polygon search returns an attained value, an upper bound on the minimum. A second search looks for a smaller value on the frozen objective. Neither this diagnostic nor the fixed-reference comparison certifies minimizer or price accuracy. The experiments use rescaled constants, a reference bin and selected numerical examples. The general guarantees, including the work cap and the probability bound over all histories, are proved analytically. Appendix E describes the scope of all five suites.
 
 ## Build and cite
 
-```sh
+~~~sh
 tectonic -X compile main.tex
-```
+~~~
 
-The bibliography is included in the source. See [CITATION.cff](CITATION.cff) for citation metadata and [.zenodo.json](.zenodo.json) for the archive description.
+The bibliography is embedded in the source. [Citation metadata](CITATION.cff) and [archive metadata](.zenodo.json) accompany the paper.

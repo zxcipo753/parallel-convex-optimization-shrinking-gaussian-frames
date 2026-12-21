@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite the paper if you use these results or the companion checks."
 title: "Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames"
-version: "3.0.0"
+version: "4.0.0"
 date-released: 2026-12-21
 authors:
   - family-names: Peng

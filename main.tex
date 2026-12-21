@@ -47,28 +47,26 @@
 \maketitle
 
 \begin{abstract}
-How many adaptive rounds does it take to minimize a convex
-$1$-Lipschitz function on the Euclidean unit ball when each batch has
-polynomial size? Write $L=\log(2d/\eps)$. For a fixed objective, either
-exact values alone or arbitrary interior subgradients alone suffice for
-$O(\sqrt d\,L^{7/2})$ randomized rounds with one fixed polynomial
-batch in $d,1/\eps$. This query bound allows unrestricted exact local
-computation and finite nonuniform advice independent of the objective.
-A split-sample inner product at a shared Gaussian draw estimates a
-squared curvature residual. Interpolation at squared nodes relates
-this scalar to the cost of predicting a Gaussian mean and factor.
-Without advice or minimax games, we obtain $O(d^{7/12}L^5)$ rounds
-with $(2d/\eps)^{O(1)}$ sequential local work, or
-$O(\sqrt d\,(2d)^{1/k}L^{48})$ rounds with $(2d/\eps)^{O(k)}$ work.
-For fixed $k$, batch size and uniform work are polynomial in
-$d,1/\eps$. A polynomial bound in $d,\log(1/\eps)$ remains open.
-At $\eps=\exp(-d^c)$ the costs can be exponential in $d^c$. Round counts measure oracle
-adaptivity and give no comparable bound on computational span.
-We prove a matching obstruction to a
-displacement argument for the first uniform rate. For
-$\ell=\log(1/\eps)\ge(1/4+c)\log d$ with fixed $c>0$, we also prove an
-oracle lower bound of $\Omega(\min\{\sqrt{d\ell},d\})$ at every fixed
-polynomial width, sharp when $\ell=\Omega(d)$.
+We give a uniform randomized algorithm for minimizing a fixed convex
+$1$-Lipschitz function on the Euclidean unit ball. With $L=\log(2d/\eps)$,
+it uses $O(\sqrt d\,L^{13/4})$ adaptive rounds and
+$(2d/\eps)^{O(1)}$ queries and sequential arithmetic operations per round
+in the worst case. Either exact values alone or arbitrary interior
+subgradients alone suffice, even when ties are resolved jointly across a
+batch. The feasible output has error at most $\eps$ in expectation and
+with probability at least $0.99$.
+
+The algorithm predicts a Gaussian mean and factor at each doubling of
+inverse temperature. Each failed prediction gives a cut. We bound the
+number of cuts by estimating the drift of a squared curvature residual with two
+probes at a shared Gaussian draw. A convex penalty controls both ends of
+each prediction change. The construction uses neither advice nor a
+distribution on objectives.
+
+For $\ell=\log(1/\eps)\ge(1/4+c)\log d$ with fixed $c>0$, every fixed
+polynomial batch bound in $d,1/\eps$ requires
+$\Omega(\min\{\sqrt{d\ell},d\})$ rounds in the worst case, even with
+joint values and gradients. The order is sharp for $\ell=\Omega(d)$.
 \end{abstract}
 
 \section{How much adaptivity does accuracy cost?}\label{sec:intro}
@@ -78,9 +76,10 @@ subgradients takes $O(d\log d)$ rounds~\cite[Theorem 2.1]{Bubeck}.
 Suppose we can ask polynomially many questions at once. Can the
 dimension exponent be halved? A difficulty is that the direction of
 a useful cut may only become apparent after the preceding batch.
-We attain the exponent $1/2$ up to logarithms with a single polynomial
-bound on the number of queries in a batch. The cost of deciding what
-to ask next leads to a separate question.
+We attain the exponent $1/2$ up to logarithms, including when the
+algorithm must compute its next batch with polynomial work. At this accuracy
+the procedure uses $O(\sqrt d\log^{13/4}(2d))$
+rounds with values alone or with subgradients alone.
 
 \paragraph{Model.}
 Let $d\ge1$, $\B=\ball$, $0<\eps\le1$ and fix a convex $1$-Lipschitz
@@ -92,13 +91,11 @@ Logs are natural unless indicated. A round fixes the
 entire batch before receiving any answers. In the value model a query at
 $x\in\B$ returns $f(x)$ exactly. In the subgradient model a query at
 $\norm x<1$ returns any $g$ with $f(y)\ge f(x)+g^\top(y-x)$ on $\B$.
-Replies may depend on the whole batch and the past, with the objective
-fixed throughout. These interfaces are used separately.
+The two interfaces are used separately.
 
-All strategies are measurable and use private randomness. The query
-model allows independent continuous seeds, projections, finite
-searches and integration of known functions of the transcript.
-Integrals involving unknown values of $f$ are unavailable.
+The objective is fixed before any private draw. Replies may depend on
+the past and on the whole current batch, including queries from other
+copies. Future private draws remain hidden. All strategies are measurable.
 
 All caps hold even on failure. Unless specified otherwise, return zero
 on a failed guard, undefined operation, empty selection or exhausted
@@ -106,26 +103,83 @@ budget. We require $X\in\B$ always and
 \begin{equation}\label{eq:target}
  \Pr\{f(X)-f_*\le\eps\}\ge .99,\qquad \E[f(X)-f_*]\le\eps .
 \end{equation}
-For the continuous experiments we complete the seed space for each
-fixed $f$. Sections~\ref{sec:extension} and~\ref{sec:midpoint} establish
-almost sure agreement of the retained data across legal replies.
-The uniform algorithms instead bound the errors of deterministic
-ray quadrature for every choice of ties.
 
-\paragraph{Two computational models.}
-For the query bounds we allow finite nonuniform advice, independent of
-$f$, and unrestricted exact local computation. The advice for the
-endpoint depends only on $d,\eps$ and the choice of interface.
-For a family indexed by $k$ we also allow dependence on $k$.
-The uniform algorithms use fresh private bits and count all local
-work, including conversion of replies. We charge unit cost for each
-exact subtraction $f(x)-f(0)$ before rounding and for comparisons of
-the difference or a subgradient coordinate with a rational threshold.
-After conversion the algorithms use words of polynomial length in
-$d,L$ (Sections~\ref{sec:uniform} and~\ref{sec:uwords}). We make no
-assumption on the length of an encoding of a raw real reply.
+\begin{theorem}[Uniform square-root round bound]\label{thm:jointprice}
+One uniform randomized algorithm satisfies \eqref{eq:target} for every
+$d,\eps,f$ as above, using either interface throughout. It always returns
+$X\in\B$. Its worst-case bounds, including unsuccessful executions, are
+\[
+ \boxed{\begin{aligned}
+ &O\big(\sqrt d\,L^{13/4}\big) &&\text{adaptive rounds},\\
+ &(2d/\eps)^{O(1)} &&\text{queries per round},\\
+ &(2d/\eps)^{O(1)} &&\text{sequential local arithmetic operations per round}.
+ \end{aligned}}
+\]
+All polynomial degrees are universal. No advice, prior distribution,
+minimax game, exact integration subroutine or optimization oracle is
+required.
+\end{theorem}
 
-\begin{theorem}[One polynomial batch]\label{thm:fixed}
+\paragraph{Cost model.}
+The work includes random bits, conversion of replies, arithmetic and
+comparisons, linear algebra, all minimizations, repetitions and selection.
+At the oracle boundary, one exact subtraction $f(x)-f(0)$ before rounding
+and each comparison of this difference or a subgradient coordinate with
+a rational threshold have unit cost. The raw replies can have arbitrary
+real values. We impose no bound on the length of a raw encoding.
+Section~\ref{sec:completework} gives finite computations after conversion.
+The bound concerns oracle adaptivity. It permits sequential work between
+batches and leaves the parallel computational depth open.
+
+\paragraph{Why a single algorithm needs a different estimate.}
+Suppose a trial mean is wrong by many standard deviations in one
+direction. Once a cut reveals the direction, the next batch can move far
+along it. Charging the distance of this move can be much more expensive
+than charging the information in the cut. We predict the mean together
+with a covariance factor. Two convex minimizations turn a rejection
+into a vector whose contribution can be bounded by a change in an
+auxiliary Gaussian average. A vector computed \emph{before} the
+prediction, its price, accounts for the observable part of this change. The scalar driving the change is deliberately
+biased. Consequently a cancellation under centered Gaussian increments
+does not apply along the trajectory.
+
+The key is to differentiate the average of a \emph{fixed} squared
+curvature residual at the current state. Two independent inner probes
+at the same outer draw, multiplied by the outer Gaussian score, estimate
+this derivative. Signed interpolation cancels low degrees. Absolute
+coefficients give a positive matrix, and a third set of weights gives
+the tangent potential. A logarithmic term in the prediction penalty
+then controls both endpoints of a move. Finally, we multiply
+nonnegative processes only at fresh private draws. Joint subgradient
+choices may couple entire runs. Sections~\ref{sec:completechart}--\ref{sec:completework}
+give a self-contained proof.
+
+\paragraph{What the bound improves.}
+Theorem~\ref{thm:jointprice} lowers the power of $L$ from $7/2$ to $13/4$ in
+the fixed-polynomial query bound below while also bounding local work.
+It achieves the square-root dimension exponent without a growing
+polynomial degree in the uniform tradeoff of Theorem~\ref{thm:uniform}.
+These comparisons concern rounds. The explicit batch exponent $320$
+in Theorem~\ref{thm:fixed} and the smaller width in
+Theorem~\ref{thm:main} remain separate guarantees. For very small $\eps$,
+Theorem~\ref{thm:tail} gives shorter schedules.
+
+\paragraph{Comparison models.}
+For results stated in the query model we allow unrestricted exact
+local computation, independent continuous seeds, finite searches,
+projections and integration of known functions of the transcript.
+Integrals involving unknown values of $f$ are unavailable. Finite
+nonuniform advice may depend on $d,\eps$, the interface and, for
+a family, its index $k$. It is independent of $f$. For continuous
+experiments we complete the seed space for each fixed $f$.
+Sections~\ref{sec:extension} and~\ref{sec:midpoint} establish almost sure
+agreement of the retained data across legal replies. The uniform
+algorithms bound the errors of deterministic ray quadrature for every
+choice of ties. The two comparison algorithms of Theorem~\ref{thm:uniform}
+also use words of polynomial length in $d,L$ after conversion
+(Sections~\ref{sec:uniform} and~\ref{sec:uwords}).
+
+\begin{theorem}[Explicit polynomial batches]\label{thm:fixed}
 In the query model, either interface suffices for \eqref{eq:target}.
 With $n_{\rm f}=e^{16}(2d/\eps)$ the caps are
 \[
@@ -145,7 +199,7 @@ $n_{\rm f}^{320}(2d)^{3k/4}=O(d^{3k/4+321}\eps^{-320})$ queries.
 The constants are absolute.
 \end{theorem}
 
-\begin{theorem}[Uniform arithmetic algorithms]\label{thm:uniform}
+\begin{theorem}[Uniform algorithms with other round bounds]\label{thm:uniform}
 With either interface there are randomized uniform algorithms satisfying
 \eqref{eq:target} without advice or minimax games. One uses
 $O(d^{7/12}L^5)$ rounds and $(2d/\eps)^{O(1)}$ queries and local
@@ -167,6 +221,13 @@ $u=(2d)^{1/k}$. We suppress absolute constant factors.}\label{tab:rates}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
 \hline
 Theorem & Method & Rounds & Queries per round\\ \hline
+\multicolumn{4}{@{}l}{\emph{Uniform algorithms with sequential local work bounded}}\\
+\ref{thm:jointprice} & Two probes and priced cuts &
+$\sqrt d\,L^{13/4}$ & $P^{O(1)}$\\
+\ref{thm:uniform} & Spectral floor &
+$d^{7/12}L^5$ & $P^{O(1)}$\\
+\ref{thm:uniform} & Priced cuts with an array &
+$\sqrt d\,u L^{48}$ & $P^{O(k)}$\\ \hline
 \multicolumn{4}{@{}l}{\emph{Unrestricted exact local computation, finite nonuniform advice allowed}}\\
 \ref{thm:fixed} & Squared nodes, two probes &
 $\sqrt d\,L^{7/2}$ & $n_{\rm f}^{320}$\\
@@ -178,25 +239,21 @@ $\sqrt d\,u L^{7/2}$ & $n_{\rm f}^{320}(2d)^{3k/4}$\\
 $\sqrt d\,u L^{60}$ & $P^{O(k)}$\\
 \ref{thm:main} & Joint Gaussian optimization &
 $d^{7/12}L^5$ & $d^5L^9/\eps^2$\\ \hline
-\multicolumn{4}{@{}l}{\emph{Uniform algorithms without advice or minimax games}}\\
-\ref{thm:uniform} & Spectral floor &
-$d^{7/12}L^5$ & $P^{O(1)}$\\
-\ref{thm:uniform} & Priced cuts &
-$\sqrt d\,u L^{48}$ & $P^{O(k)}$\\ \hline
 \end{tabular*}
 \par\smallskip
 \begin{minipage}{\linewidth}
 \small
-For the uniform algorithms the last column also bounds total queries
-and total sequential local work, including bit operations after
-conversion. Exact subtraction of $f(0)$ from a value before rounding
-and each oracle comparison cost one operation.
+For the uniform rows the last column also bounds total queries and
+total sequential work up to a change of the implicit exponent. The
+arithmetic convention of Theorem~\ref{thm:jointprice} applies. For
+Theorem~\ref{thm:uniform} these estimates include bit operations after
+conversion.
 \end{minipage}
 \end{table}
 
 \paragraph{What is polynomial?}
 At $\eps=d^{-p}$ with fixed $p>0$, every fixed-$k$ batch bound in
-Table~\ref{tab:rates} is polynomial in $d$, as is the work in the two
+Table~\ref{tab:rates} is polynomial in $d$, as is the work in all three
 uniform rows. At $\eps=\exp(-d^c)$ with fixed $c>0$, even $P$ grows
 exponentially in $d^c$. Only the round bounds depend polylogarithmically
 on $1/\eps$. The large absolute exponents in the batch and work bounds
@@ -205,12 +262,9 @@ polynomial dependence on $d,\log(1/\eps)$ is possible at these round
 counts, remains open.
 
 At $k=\lceil\log(2d)\rceil$ the factor $u$ is at most $e$, but the
-uniform work bound can be superpolynomial. Can a uniform algorithm
-attain $\widetilde O(\sqrt d)$ rounds with one fixed polynomial bound
-on both batch size and work? A separate question is how much of the
-sequential local work within a round can be parallelized. The depth
-of the resulting computation (its span) includes dependencies between
-local operations even when no further oracle calls are needed.
+work bound for the uniform array algorithm becomes superpolynomial.
+Theorem~\ref{thm:jointprice} avoids forming the array. Its construction
+uses very large fixed powers even for the small-dimensional subproblems.
 
 \paragraph{Why keep two curvature tests?}
 A coefficient array describes many possible future experiments at
@@ -218,21 +272,21 @@ once. Its cost is useful to quantify because the accuracy may be much
 smaller than any fixed power of $1/d$. Theorem~\ref{thm:nodes} separates
 that cost from the exponent of $1/\eps$. To reach a fixed polynomial
 also in dimension we measure a single squared error for each candidate
-state. For each objective we square the residual before averaging
+state. In the query model we square the residual for each objective before averaging
 over the posterior. A standard split-sample identity estimates this
 quantity by the inner product of two probes that are independent
 conditional on the objective and a shared outer Gaussian draw.
 The posterior average is linear in the weights, so the Gaussian
 update transports it without reconstructing degree-$K$ Hermite
-tensors. We first develop both arguments with a continuous family of
-correlations. This isolates the role of the scalar measurement from
+tensors. In Sections~\ref{sec:scalar}--\ref{sec:pair} we develop both query
+arguments with a continuous family of correlations. This isolates the role of the scalar measurement from
 the changes in geometry and interpolation that reduce the logarithm.
 
 \begin{theorem}[Cuts on conditional means]\label{thm:headline}
 For every integer $1\le k\le\lceil\log(2d)\rceil$, a strategy using
 either exact values alone or arbitrary interior subgradients alone
-achieves \eqref{eq:target} for every objective fixed before its private
-random seed is drawn. Its worst-case caps are
+achieves \eqref{eq:target} for every objective fixed before the strategy draws its private
+random seed. Its worst-case caps are
 \[
  \boxed{\quad O\big(\sqrt d\,(2d)^{1/k}L^{60}\big)
        \ \text{rounds},\qquad
@@ -309,12 +363,14 @@ $1$-Lipschitz function with no prescribed smoothness constant.
 Thus the order is $\Theta(d)$ when $\ell\ge c'd$. At $\ell=d^{1/3}$
 the lower bound is $\Omega(d^{2/3})$ even for batches of size
 $\exp(O(d^{1/3}))$. At $\eps=d^{-p}$ for fixed $p>1/4$
-it is $\Omega_p(\sqrt{d\log d})$. Together with Theorem~\ref{thm:fixed} this identifies the dimension
-exponent $1/2$ up to logarithmic factors at these precisions with a
-fixed polynomial width. At these accuracies the upper and lower bounds
-still differ by a factor of order $\log^3(2d)$.
+it is $\Omega_p(\sqrt{d\log d})$. Together with Theorem~\ref{thm:jointprice} this identifies
+the dimension exponent $1/2$ up to logarithms even with uniform
+polynomial work. The ratio of the displayed upper and lower scales is
+of order $\log^{11/4}(2d)$ for each fixed $p>1/4$.
 
-To formulate one obstruction, put
+To state the obstruction to charging displacements, we use the following
+scales for the comparison arguments. The proof of
+Theorem~\ref{thm:jointprice} has its own normalization. Put
 \begin{equation}\label{eq:scale}
  n=\lceil e^{10^6}(d+1)/\eps\rceil,\quad
  \lambda=\log n=\Theta(L),\quad
@@ -375,6 +431,7 @@ the length of every translation still pays in full. Even allowing a
 choice of intermediate temperatures does not remove this difficulty,
 as \eqref{eq:barrier} shows.
 
+The comparison arguments start in Section~\ref{sec:extension}.
 For Theorem~\ref{thm:headline} we put a prior on a finite set of possible
 instances for a local solve. The unknown target is a pair consisting of
 a mean and a symmetric factor. A batch probes a ball along the segment
@@ -456,8 +513,8 @@ Wong~\cite{LSW} and Jiang, Lee, Song and Wong~\cite{JLSW} give a
 polynomial-time sequential benchmark. In the normalized setting
 $O(d\log(d/\eps))$ successive oracle calls suffice, with arithmetic
 overhead $\widetilde O(d^3)$ in the latter method. At $\eps=d^{-2}$,
-for example, Theorem~\ref{thm:uniform} reduces the round count to
-$O(d^{7/12}\log^5(2d))$ by spending many more queries and local
+for example, Theorem~\ref{thm:jointprice} reduces the round count to
+$O(\sqrt d\log^{13/4}(2d))$ by spending many more queries and local
 operations. Duchi, Bartlett and Wainwright~\cite{DBW} combine randomized
 smoothing and acceleration. With sufficiently large batches their
 Euclidean bound gives expected error $\eps$ in
@@ -497,6 +554,10 @@ a positive power of $d$ with the same polynomial for every such $p$.
 For a uniform algorithm we can instead choose a fixed $k$ with
 $1/k<(4p-1)/6$ in Theorem~\ref{thm:uniform}. At $p=1/4$ the
 benchmark itself is $\sqrt d$, and we claim no improvement there.
+Theorem~\ref{thm:jointprice} gives the same strict power improvement for
+every fixed $1/4<p\le1$ with one uniform algorithm and one work polynomial.
+For instance at $p=1/2$ the two dimension powers are $1/2$ and $2/3$.
+The power difference survives every fixed logarithmic loss.
 
 \paragraph{Work and computational depth.}
 Woodworth et al.~\cite{WWSMS} represent dependencies between
@@ -508,8 +569,9 @@ give tools for solving local stochastic problems. Carmon et
 al.~\cite{ReSQue} reuse samples by reweighting Gaussian gradients.
 In the stochastic subgradient model, Jambulapati, Sidford and
 Tian~\cite{JST} attain $\widetilde O(d^{1/3}\eps^{-2/3})$ for
-both query depth and parallel computational depth. Theorem~\ref{thm:uniform}
-bounds query depth and sequential local work. It leaves open a
+both query depth and parallel computational depth.
+Theorems~\ref{thm:jointprice} and~\ref{thm:uniform} bound query depth
+and sequential local work. They leave open a
 comparable span bound at the improved query depth.
 
 \paragraph{Oracle access and geometry.}
@@ -565,7 +627,1427 @@ specialized probabilistic and analytic estimates in full. In particular,
 the results do not require a theorem from any of the preprints cited
 for comparison.
 
+\section{One Gaussian solve at each doubling}\label{sec:completechart}
+
+We prove Theorem~\ref{thm:jointprice} in Sections~\ref{sec:completechart}--\ref{sec:completework}.
+The physical frame $(x,R)$ represents the law of $x+RW$ for a standard
+normal $W$. At a fixed inverse temperature we search in coordinates
+relative to this frame. The search changes both the mean and the
+factor, but it changes the physical frame only once, at the end of the
+solve. An auxiliary Gaussian experiment helps choose the queries within
+the solve. Its covariance is separate from the covariance $RR^\top$.
+
+All parameters through Section~\ref{sec:completework} are local to this
+proof. In particular the symbols $n,\lambda,\sigma,\mu$ here replace the
+scales of \eqref{eq:scale}--\eqref{eq:phi}.
+
+\subsection{Scales and order of the batches}\label{sec:completeschedule}
+
+Take the least positive integer $h_0$ with
+$h_0^4\ge65536+\lceil\log_2(2d/\eps)\rceil$, and set $\lambda=h_0^4$, $n=2^\lambda$,
+$D_0=\lceil\sqrt d\rceil$. Then $\lambda=\Theta(L)$ and $2^{65536}(2d/\eps)\le
+n\le(2^{65537}2d/\eps)^2$. Indeed $h_0\ge17$ and $(17/16)^4<2$. Integer doubling and
+comparisons suffice. The fractional powers of $\lambda$ used below are integer
+powers of $h_0$.
+\begin{equation}\label{eq:jointscales}
+\begin{aligned}
+ H&=D_0\lambda^{5/4}, & H_x&=\sqrt\lambda\,H, & r&=1/1024,\\
+ \theta&=r/(4H), & N&=128\lambda, & \rho&=1/64,\\
+ \eta&=\rho/(4N^2)=2^{-22}\lambda^{-2}, & B&=2^{16}\lambda^{3/2},
+     & L_0&=128\sqrt\lambda,\\
+ N_{\rm acc}&=1024\lambda/\theta=2^{22}\lambda H, & T&=2^{70}\lambda H<n^4,
+     & k_{\rm rep}&=16\lambda,\\
+ a&=1/8, &\beta&=512.
+\end{aligned}
+\end{equation}
+
+Here $a$ is the inverse guard constant. Write $u$ for a chart mean and $P$ for its
+symmetric factor. Matrix norms are operator norms unless marked F. On pairs use the
+Euclidean and Frobenius product metric. Write $\langle A,B\rangle=\tr (A^\top B)$
+for matrices. Gaussian innovations are independent standard normals unless sharing
+is specified.
+
+There are $4\lambda$ doublings. At each doubling run one box solve. Try all guesses
+for its optimum value in parallel with $k_{\rm rep}$ parallel repetitions per guess.
+The correct guess is used only in the analysis.
+
+\begin{enumerate}
+\item Each copy starts at $(0,I)$ in chart coordinates with empty cuts, $D=I$ and
+$(M,S)=(0,0)$. Initially and after a cut use one auxiliary batch for the curvature
+and price inputs. Test the lower guard, settle completed intervals, check variation
+and compute the price.
+\item Predict by convex minimization, mix with the current iterate and use one
+ordinary batch for a local minimization and comparison. Acceptance updates only the
+current iterate and acceptance count. Reuse the prediction and price until a cut.
+Finish at $N_{\rm acc}$ acceptances.
+\item On rejection form a separating direction and solve the second prediction
+problem. Update the cut data and obtain a column $v$. Check the covariance budget.
+Draw a fresh private biased scalar \emph{after} all replies and decisions for this
+iteration, and advance $(M,S)$.
+\item Cap each copy at $T$ iterations including acceptances. Settle any final
+pending state. Copies use synchronized auxiliary and ordinary slots, with idle slots
+allowed. A fresh comparison batch selects the lowest estimated objective among feasible pairs across
+guesses and repetitions. Update the physical frame once.
+\end{enumerate}
+
+If no candidate survives a solve, use $(0,I)$ in that chart. A failed
+physical guard terminates the algorithm with output $0$. Otherwise
+return the final mean projected inward onto the ball. We analyze each
+entry conditionally on the actual preceding history.
+
+\subsection{A convex extension and a change of temperature}\label{sec:completeextension}
+
+We use the radial extension of \eqref{eq:extension}, adapted from
+\cite{FHM,Mham}. We give the estimates here with the present scales.
+
+Write $r_y=\max(1,\|y\|)$, $\pi y=y/r_y$ and
+\[
+ e(y)=r_y(2+f(\pi y)-f(0)),\quad
+ \sigma=\mu=n^{-1},\qquad h(y)=\E e(y+\sigma Z)+\mu\|y\|^2/2 .
+\]
+The perspective $b(2+f(y/b)-f(0))$ is jointly convex on $b\ge r_y$ by weighting the
+base points in proportion to their scaled masses. Increasing $b$ to $b'$ gains at
+least $b'-b$ in the multiplier and loses at most $b\|y/b-y/b'\|\le b'-b$ from the
+argument. Partial minimization gives the convex function $e$. It lies between $r_y$
+and $3r_y$. For $r_y\le r_z$ use $r_y\|\pi y-\pi z\|\le\|y-z\|+r_z-r_y$ to get
+Lipschitz constant 5. In particular
+\[
+ f(\pi y)-f_*\le e(y)-\min e,\qquad
+ 0\le\E e(y+\sigma Z)-e(y)\le5\sigma\sqrt d .
+\]
+Gaussian differentiation gives $\|\nabla^2 h\|\le6n$, $\|\nabla^3 h\|\le10n^2$ on
+unit directions. Keep one bounded first directional difference quotient of $e$ and
+move the other derivatives to the Gaussian. Their scores have first absolute moments
+bounded by $1/\sigma$ and $2/\sigma^2$ by the second and fourth normal moments.
+
+For inverse temperature $A$ put
+\[
+ \Phi_A(x,R)=A\E h(x+RW)-\log|\det R|,\qquad
+ g_A=\Phi_A-\min\Phi_A
+\]
+with $R$ invertible. In the current frame $(x,R)$ let
+\[
+ F(y)=Ah(x+Ry),\quad \mathcal J(u,P)=\E F(u+PW),\quad
+ J(u,P)=\mathcal J(u,P)-\log\det P,\quad P=P^\top\succ0 .
+\]
+These represent the law with frame $(x+Ru,RP)$. Every nonsingular Gaussian has such
+a representation by taking the positive square root of its relative covariance.
+Right orthogonal factors preserve the law. The objectives differ by a frame
+constant. Strict convexity from the quadratic, growth at infinity and entropy
+divergence at singular factors give a unique optimum law.
+
+Use coordinates at an unrestricted optimum. Stationarity gives the derivative of
+$\mathcal J$ at $(0,I)$ as $(0,I)$. Its tangent implies
+\[
+ g_A\ge\Psi(P)=\tr P-d-\log\det P,\qquad
+ \log\det P\le\sqrt{2dg_A}.
+\]
+The second bound sums the positive log eigenvalues using $e^t-1-t\ge t^2/2$ for
+$t\ge0$. At the same law the gap after doubling is $2g_A+\log\det P$ minus the
+minimum of this expression over all laws. The minimum is between $d(\log2-1)$ and 0
+by minimizing $2(p-1-\log p)+\log p$ and testing the old optimum. Also $g_A+\log\det
+P\ge-d$. Hence
+\begin{equation}\label{eq:jointdouble}
+ g_{2A}\le 2g_A+\sqrt{2dg_A}+d(1-\log2),\qquad
+ g_A\le g_{2A}+d.
+\end{equation}
+Start at $A=n^{-3}$ with $(x,R)=(0,n^2 I)$, optimal for the quadratic and entropy
+alone. The other term costs at most $n^{-3}[2+5(n^2+n^{-1})\sqrt d]<.001d$. Double
+through $A=n$. At gap $\le2d$ the physical size obeys $\|x\|+\|R\|_F\le n^3$. Indeed
+comparison with $(0,I)$ costs at most $n[2+5(1+n^{-1})\sqrt d+d/(2n)]<.01n^2$, and
+$\log p\le A\mu p^2/4+2\lambda$ by scalar maximization. Thus the square of the size
+is at most $8n^4(.01n^2+2d+2d\lambda)<n^6$.
+
+\subsection{Which laws fit in a chart?}\label{sec:completeentry}
+
+At the upper spectral constraint the factor gradient need not vanish.
+This creates a possible loss of curvature in the next chart. We first
+control displacements in these directions using the preceding chart.
+A continuous function of the recorded factor will then compensate for
+the loss in the auxiliary measurements.
+
+Write
+\[
+ c_0=1/16,\qquad C=1024D_0\sqrt\lambda,\qquad s=(16\sqrt\lambda)^{-1},
+\]
+and use the box
+\[
+ \mathcal D=\left\{(u,P):
+ \begin{array}{l}
+ \|u\|\le1280d\sqrt\lambda,\quad c_0 I\preceq P\preceq CI,\\
+ P=P^\top,\quad \|P\|_F^2\le80Cd
+ \end{array}\right\}.
+\]
+The unscaled comparison point $(q,P_*)$ minimizes $J$ subject only to the spectral
+interval. We will prove it lies in $\mathcal D$. Write $J_*=J(q,P_*)$. An accurate
+solve returns $(\hat u,\hat P)\in\mathcal D$ within $n^{-100}$ in objective of the
+box minimum. The next physical frame is $(x+R\hat u,R\hat P)$ using the old $R$
+twice.
+
+At each entry let $\Pi$ be the projector onto eigenvalues $\ge C/2$ of the preceding
+recorded factor, initially zero. Define $\Gamma$ on that factor by a scalar ramp,
+zero through $C/2$, linear up to $3C/4$, then one. Initially $\Gamma=0$. Put $g=\E
+\nabla F(W)$ and $M_0=\E \nabla^2 F(W)$.
+
+\begin{proposition}[Induction over temperatures]\label{prop:jointentry}
+Assume that every earlier solve was accurate. At entry to the current
+solve, the law has gap at most $d$, physical size at most $n^3$, $\|R^{-1}\|\le n^2$, and
+\begin{equation}\label{eq:jointentry}
+ \|g\|\le 10/n,\qquad M_0+\Gamma\succeq (1-n^{-5})I,\qquad
+ \tr M_0\le2.2d.
+\end{equation}
+
+Every nonsingular Gaussian law of gap $g'$ at this temperature, in current
+coordinates $(u,P)$, satisfies
+\begin{equation}\label{eq:jointlaw}
+ W_*(u,P)=\tr P+s\|u\|\le40(d+g').
+\end{equation}
+
+The spectral optimum lies in $\mathcal D$, and an accurate output has
+gap below $.08d$ from the unrestricted optimum.
+\end{proposition}
+\begin{proof}
+At the first doubling \eqref{eq:jointdouble} gives a gap below $d$.
+The starting factor $n^2 I$ meets the inverse bound, and the size
+estimate above applies. The quadratic contributes $2I$, and one
+Gaussian integration by parts against the remaining gradient bounded by $10/n$ gives
+trace at most $10\sqrt d/n$ for that part. The physical bounds give
+\[
+ \|\nabla^2 F\|_F\le A\|R\|_F^2\|\nabla^2 h\|\le6n^8,\qquad
+ \|\nabla^3 F\|\le 10n^{12}\le n^{13}.
+\]
+The Hessian Frobenius norm remains below $n^9$ after adding a positive semidefinite
+quadratic of operator norm at most one. The value and gradient have bounds
+$n^8(1+\|y\|^2)$ and $n^8(1+\|y\|)$ from the extension. On $\mathcal D$ we may use
+$n^{30}$ for the absolute value, gradient norm and Hessian norm of $J$ by the chain
+rule, $\E \|W\|^2=d$ and $P^{-1}\preceq16I$.
+
+\emph{Bounding all laws.} Assume \eqref{eq:jointentry} and the
+physical bounds at the current entry. For a later entry we may use
+\eqref{eq:jointlaw} only in the preceding chart at this stage.
+
+Consider $W_\Pi=\tr (\Pi P)+s\|\Pi u\|$. It vanishes at the first entry. Otherwise
+represent the same law by $(u',Q')$ in the preceding frame. Then $u=\hat
+P^{-1}(u'-\hat u)$ and $P=\hat P^{-1}Q'O$ for an orthogonal $O$. In an eigenbasis of
+$Q'$ each diagonal entry of $O\Pi\hat P^{-1}$ is bounded in absolute value by $2/C$.
+By \eqref{eq:jointlaw} in the preceding chart, the reverse inequality in
+\eqref{eq:jointdouble} and the preceding output gap $\le d$,
+\begin{equation}\label{eq:jointprevious}
+ W_\Pi\le (2/C)[W_*(u',Q')+s\|\hat u\|]\le (80/C)(g'+4d).
+\end{equation}
+Take a unit $v$ along $u$, arbitrary at zero. For $0\le t\le s$, let $M_t=\E
+\nabla^2F(W+tv)$. On $|v^\top W|\le10\sqrt\lambda$ the density ratio is between
+$1/2$ and $2$. On the complement use $n^9$ times the two tail probabilities, each
+$\le2\exp(-(10\sqrt\lambda-s)^2/2)$. Thus
+\[
+ M_0/2-n^{-20}I\preceq M_t\preceq2M_0+n^{-20}I,\qquad
+ \tr M_t\le5d.
+\]
+The derivative of $\mathcal J$ at $(sv,I)$ is $(g+\int_0^s M_t v\,dt,M_s)$ by
+Gaussian integration by parts. Its value there is at least $\mathcal J(0,I)+sg^\top
+v$. Use this tangent, $\Gamma\preceq\Pi$, $\|\Pi u\|^2/\|u\|\le\|\Pi u\|$ for
+$u\ne0$, and $\log p\le p/4+\log4-1$. Before entropy the coefficients of $s\|u\|$
+and $\tr P$ are at least $.49$ after absorbing $\|g\|$ and small spectral errors.
+Subtractions for the base and shift are bounded by $5d+5ds^2$. Consequently
+\[
+ g'\ge J(u,P)-J(0,I)\ge W_*(u,P)/5-W_\Pi/2-7d .
+\]
+Substituting \eqref{eq:jointprevious} proves \eqref{eq:jointlaw} since
+$5g'+35d+(200/C)(g'+4d)\le40(d+g')$.
+
+\emph{Gap contraction.} The spectral optimum has gap $\le d$ by comparison with
+$(0,I)$. Now \eqref{eq:jointlaw} gives the mean radius and $\|P_*\|_F^2\le C\tr
+P_*\le80Cd$. Interpolate from $(0,I)$ toward the unrestricted optimum by fraction
+$15/16$, then clip eigenvalues above $C$. The floor is respected. The trace before
+clipping is $\le40d$ by \eqref{eq:jointlaw}. Decreasing this covariance lowers the
+expectation by conditional Jensen after adding independent Gaussian noise. The
+entropy loss is at most $40d/C$ by $\log(p/C)\le p/C$. The clipped competitor need
+only obey the spectral constraints since the spectral optimum itself belongs to the
+box. Thus an accurate output has
+\[
+ g_{\rm out}\le d/16+40d/C+n^{-100}<.08d .
+\]
+The next entry has gap $\le(.16+.4+1-\log2)d<d$ by \eqref{eq:jointdouble}.
+
+\emph{Transfer of stationarity.} It remains to prove the entry estimates
+at the next doubling. Write $\sym(A)=(A+A^\top)/2$.
+
+At the spectral optimum the mean derivative vanishes. Write $L_*=\E \nabla^2
+F(q+P_*W)$. The symmetric factor gradient is
+$\operatorname{sym}(L_*P_*)-P_*^{-1}=Z_- - Z_+$, where the positive semidefinite
+parts are supported on floor and ceiling, respectively. Indeed $P_*$ minimizes this
+linear functional on the interval. In an eigenbasis of the functional every positive
+direction must attain the floor and every negative direction the ceiling. A positive
+semidefinite constraint tight on a unit vector annihilates it after shifting by the
+corresponding endpoint. In a $P_*$ basis multiply entries by $2p_i p_j/(p_i+p_j)$ to
+get
+\[
+ \begin{gathered} P_*L_*P_*=I+E-D_+,\qquad E=c_0 Z_-,\qquad D_+=CZ_+\preceq\Pi_+,\\
+ \quad 15\tr E+(1-1/C)\tr D_+\le d.\end{gathered}
+\]
+Here $\Pi_+$ projects onto the ideal ceiling. The last inequality is the tangent of
+$J$ tested at $(0,I)$, and the upper bound on $D_+$ uses positivity. Thus
+$P_*L_*P_*\succeq I-\Pi_+$. The physical Hessian multiplied by $A$ is bounded by
+$6n^2I$. Apply these inequalities to $z=(RP_*)^{-1}y$ to get
+$\|(I-\Pi_+)z\|\le\sqrt6\,n\|y\|$. The ceiling component is bounded by
+$\|R^{-1}\|\|y\|/C$.
+
+The strong convexity modulus in the product metric is at least $A\mu/\|R^{-1}\|^2\ge
+n^{-8}$. Thus the recorded pair is within $\delta=n^{-45}$ of the ideal pair and the
+inverse factor changes by $\le256\delta$. In particular
+\[
+ \|(R\hat P)^{-1}\|\le\sqrt6\,n+n^2/C+256\delta n^2<n^2.
+\]
+On the spectral subspace of $\hat P$ below $3C/4$, the projection of any ideal ceiling vector has norm at most $4\delta/C$ times its length, by applying $C I-\hat P$ to that vector. If $P_h$ denotes the recorded projection at or above $3C/4$, then
+$\|\Pi_+y\|\le\|P_h y\|+(4\delta/C)\|y\|$ by taking adjoints. Squaring gives
+$I-D_++\Gamma_{\rm new}\succeq(1-10\delta/C)I$.
+
+After doubling, the ideal gradient and matrix are $0$ and $2P_*L_*P_*$. Transferring
+the arguments costs at most $\delta(1+\|W\|)$ in distance. The matrix error is
+bounded by $2C^2 n^{13}\delta(1+\sqrt d)+4Cn^9\delta$, and the gradient error by
+$2Cn^9\delta(1+\sqrt d)+2\delta n^8(1+\|q\|+\|P_*\|_F)$. Both are below $n^{-10}$.
+The trace bound follows from $2(1+1/15)<2.2$ and the spectral lower bound follows
+since $I-D_+\succeq0$. This proves \eqref{eq:jointentry} and completes the
+induction.
+\end{proof}
+
+For auxiliary measurements alone define
+\[
+ F^\sharp(y)=F(y)+y^\top\Gamma y/2,\qquad g_f=\nabla F^\sharp,\qquad
+ H_f=\nabla^2 F^\sharp,\qquad H_0=\E H_f(W).
+\]
+\begin{corollary}[Cost of the spectral correction]\label{cor:jointcorr}
+On an accurate prefix we have
+\begin{equation}\label{eq:jointcorrection}
+ H_0\succeq I/2,\quad \tr H_0\le4d,\quad
+ F^\sharp(q)-\E F^\sharp(W)\le(\log80+6.25^2/2)d<24d .
+\end{equation}
+\end{corollary}
+\begin{proof}
+Equations \eqref{eq:jointentry}--\eqref{eq:jointprevious} give $\|\Pi
+q\|\le400d/(Cs)\le6.25\sqrt d$ and $\log\det P_*\le d\log80$ by the
+arithmetic-geometric mean inequality. Jensen and $J_*\le J(0,I)$ give the last
+inequality. The first two follow from \eqref{eq:jointentry} and
+$0\preceq\Gamma\preceq I$.
+\end{proof}
+
+The target and ordinary minimizations always use the uncorrected objective.
+
+\section{From failed local steps to a bound on cuts}\label{sec:completepredict}
+
+The box now has two roles. It bounds the cost of a local search and
+contains the same comparison point throughout the solve. We normalize
+the two coordinates differently because a shift of the mean by order
+$\sqrt\lambda$ is affordable in a local batch, whereas a change of the
+factor must have bounded Frobenius norm. The prediction procedure will
+use cuts valid at the comparison point without knowing its location.
+
+\subsection{A local test and its separating direction}\label{sec:completecut}
+
+Let $\mathsf L(X,Y)=(H_xX,HY)$, $K_0=\mathsf L^{-1}\mathcal D$,
+$z_*=(X_*,Y_*)=\mathsf L^{-1}(q,P_*)$. In particular
+\[
+ \|z_*\|\le n^3,\qquad \|Y_*\|_F^2\le80Cd/H^2.
+\]
+In chart coordinates use the norm $\|(u,P)\|_{\rm loc}^2=\|u\|^2/\lambda+\|P\|_F^2$.
+Thus $\|\mathsf L z\|_{\rm loc}=H\|z\|$. Try upper endpoints on a grid of spacing
+$n^{-500}$ over $[-n^{40},n^{40}]$. Fix one with $J_*\le b\le J_*+n^{-500}$.
+
+Write $z_c\in\mathcal D$ for the current unscaled pair. Given a price vector $c$ in
+the normalized mean space, compute a feasible prediction $m\in K_0$ as in
+Section~\ref{sec:completeupdate}. Form
+\[
+ y=(1-\theta)z_c+\theta\mathsf Lm .
+\]
+Use a single ordinary batch with a pool centered at $y$ and a comparison pool at
+$z_c$. Minimize $J$ on $\mathcal D\cap\{z:\|z-y\|_{\rm loc}\le r\}$ to objective
+error $n^{-1200}$. Write $z$ for this feasible answer.
+Section~\ref{sec:completework} gives value and gradient errors at most $n^{-2000}$
+throughout the local region. Accept $z$ if
+\[
+ \widehat J(z)\le (1-\theta)\widehat J(z_c)+\theta b+n^{-400}.
+\]
+Before \emph{each} outer projected step and again before building a
+separating halfspace, test the reported gradient $\hat g$. Abort this
+copy if $\|\hat g\|>n^{40}$. In particular no step uses an unchecked
+gradient on a path with inaccurate samples. On rejection keep $z_c$.
+With $\hat g=\widehat{\nabla J}(z)$, define
+\begin{equation}\label{eq:jointplane}
+ \mathcal C=\{z_0\in K_0:\
+ \hat g^\top[(1-\theta)z_c+\theta\mathsf L z_0-z]\le-n^{-400}/3\}.
+\end{equation}
+
+Project $m$ onto $\mathcal C$ to distance error $n^{-100}$, recording a
+feasible $\hat p$. Abort the copy on failure or if
+$\|\hat p-m\|<2.5$, \emph{before} normalizing. Otherwise round the unit
+vector toward $\hat p$ inward to obtain $e_j$ of norm at most one.
+Use rounding error at most $n^{-90}$ and set
+$s_j(z_0)=e_j^\top(z_0-m)$.
+
+\begin{lemma}[Contraction or separation]\label{lem:jointseparate}
+For a correct bin and accurate measurements neither of the preceding
+guards aborts a copy. After $N_{\rm acc}$ acceptances its objective
+excess over $J_*$ is less than $n^{-350}$. Each rejection gives
+$s_j(z_*)\ge2$.
+\end{lemma}
+\begin{proof}
+The gradient bound follows from the $n^{30}$ bound on the box.
+For an acceptance, subtract $J_*$ and use the bin width and the two
+value errors. Iterating the resulting affine bound from an initial
+excess at most $d$ gives
+\[
+ d e^{-1024\lambda}+n^{-500}+
+ (n^{-400}+2n^{-2000})/\theta<n^{-350},
+\]
+since $\theta>n^{-4}$.
+
+Convexity and rejection put $z_*$ in this halfspace with slack at least
+$n^{-400}/3$. Indeed the true first-order pairing toward the mixture with $z_*$ is
+at most the value difference, which is below $-n^{-400}+2n^{-2000}$. The gradient
+error times the diameter is negligible. Every local feasible $z'$ satisfies $\hat
+g^\top(z'-z)\ge -n^{-500}$ by Taylor testing the segment at fraction $n^{-600}$,
+using the $n^{30}$ Hessian bound and diameter below $n^4$. Any $z_0\in K_0$ with
+$\|z_0-m\|\le3$ would put the mixture in that local ball, contrary to
+\eqref{eq:jointplane} if $z_0\in\mathcal C$. Therefore the exact projection of $m$
+on $\mathcal C$ is at distance $>3$. The unit vector toward it pairs to at least 3
+with every displacement to $\mathcal C$, by differentiating the squared distance on
+feasible segments.
+
+The distance guard therefore passes. Normalization changes the direction
+by at most $2n^{-100}/3$ before rounding. The total direction error is
+below $n^{-80}$, so the loss in the pairing is less than one on a set
+of diameter below $n^4$.
+\end{proof}
+
+Append the constraint $s_j\ge1$ only to the prediction problem. Every such
+constraint has slack at least 1 at the same point. The local solve itself always
+uses the original box. Inconsistent guesses may abort on a failed feasibility or
+arithmetic guard.
+
+\subsection{The two prediction problems}\label{sec:completeupdate}
+
+Index rejections by $j$. The price $c_j$ is fixed before computing
+the prediction $m_j$. It stays fixed during any intervening acceptances.
+We first allow arbitrary recorded prices with $\|c_j\|\le n^{1500}$.
+Only in Section~\ref{sec:completeprice} do we specify them.
+
+After learning a cut, we solve a second convex problem. The two
+solutions may be far from the price on opposite sides. We
+need a bound on both distances in a changing quadratic metric. This
+is the reason for the logarithm in the penalty below.
+
+Write $z=(X,Y)$, store each $s_i$ with its original prediction $m_i$, and initialize $D=I$ on the mean space, $K=K_0$. Each old cut has a
+fixed $a_i\ge1$ and an accumulated $t_i\ge0$. Here $x_+=\max(x,0)$. Set
+\[
+ \phi_i(s,t)=\frac{[(4a_i-s)_+^2-t]_+}{16a_i^2},
+\]
+\[
+ A_j(z)=\frac{\beta}2\|Y\|_F^2+\frac{n^{-10}}2\|X\|^2+
+ \beta\sum_{i<j}v_i^\top(X-c_i)+\sum_{i<j}\phi_i(s_i(z),t_i).
+\]
+For $\omega=u^\top D^{-1}u$ and $b_u=\sqrt{1+\omega}$ define
+\begin{equation}\label{eq:jointradial}
+ h_D(u)=b_u-1-\log((1+b_u)/2),\qquad
+ \nabla h_D(u)=D^{-1}u/(1+b_u).
+\end{equation}
+In whitened coordinates the tangential and radial Hessian eigenvalues are
+$1/(1+b_u)$ and $1/[b_u(1+b_u)]$. Since $D\succeq I$, $h_D$ is convex, with
+$\|\nabla h_D\|\le1$ and $1$-Lipschitz gradient.
+
+Predict by minimizing $A_j(z)+\beta h_D(X-c_j)$ over $K$. Given a cut at its
+recorded minimizer $m$, put $K'=K\cap\{s_j\ge1\}$. Minimize the same objective on
+$K'$ with two changes.
+
+\begin{itemize}
+\item For each old cut put $r_i=4a_i-s_i(m)$ and $x_i=s_i(z)-s_i(m)$. Replace its
+term by zero when $r_i\le0$. Otherwise put $b_i=(r_i^2-t_i)/(2r_i)$ and use
+\[
+ \frac{[(r_i-x_i)_+^2-(r_i-b_i)^2]_+}{16a_i^2}.
+\]
+\item Add $-(3/8)\log s_j(z)$.
+\end{itemize}
+
+These are convex functions. One can check $2r_i x_i<r_i^2-t_i$ before evaluating an
+active branch. Write $z'$ for the result, $p_j=z'-m$, $u_0=m_X-c_j$ and
+$u=z'_X-c_j$. Set
+\[
+ v_j=\nabla h_D(u),\quad D_+=D+2u_0u_0^\top+2uu^\top,\quad
+ a_j=s_j(z'),\quad t_j=0.
+\]
+Increase every old $t_i$ by $(e_i^\top p_j)^2$. Store $D_+$ and $K'$. The displacement
+$p_j$ joins solutions at the same price. We use these same columns
+in the forward and reverse determinant comparisons.
+
+\begin{proposition}[Prediction bound for every prefix]\label{prop:jointpredict}
+Assume the cut directions have norm at most one and $s_i(z_*)\ge2$.
+Define each second problem at the recorded first answer. If both
+feasible answers are within $n^{-10000}$ of their respective exact
+minimizers, every prefix of $j\le T$ cuts satisfies
+\begin{equation}\label{eq:jointprefix}
+ \sum_{i\le j}v_iv_i^\top\preceq I,\qquad
+ \frac{j}{2}\le 1+\beta\left(\frac{\|Y_*\|_F^2}{2}
+                     +\sum_{i\le j}v_i^\top(X_*-c_i)\right).
+\end{equation}
+\end{proposition}
+The first inequality limits reuse of a direction. The signed sum in
+the second will be bounded by the drift of a Gaussian average.
+\begin{proof}
+\emph{Why the second minimization works.}
+
+First use exact minimizers. For fixed recorded $m$, the exact second minimizer
+minimizes the \emph{updated} $A_{j+1}$ over $K'$. Indeed, freeze the updated $t_i$
+at this answer. At $x=x_i(z')$ the old frozen term is active when
+$(r_i-x)_+^2>t_i+x^2$. For $r_i>0$ this is exactly $x<b_i$ since $b_i\le r_i/2$. Its
+slope with the new $t_i$ held fixed is $-2(r_i-x)/(16a_i^2)$ there. At equality the
+subgradient interval from this slope to zero also agrees with the replacement.
+Differentiating through the update of $t_i$ would change the slope. When $r_i\le0$,
+$(r_i-x)_+^2\le x^2$, so the frozen term admits slope zero. The new slack term has
+slope $-3/(8a_j)$ and the smooth penalty contributes $\beta v_j$. Thus every
+feasible directional derivative of the updated objective is at least the
+corresponding derivative of the minimized second objective. This proves the
+assertion, including ties.
+
+\emph{Cost at the two endpoints.}
+
+For any slope $b$ in the subdifferential in $s$,
+\begin{equation}\label{eq:jointsupport}
+ \phi_i(s+x,t+x^2)\ge\phi_i(s,t)+bx .
+\end{equation}
+On the active quadratic branch expand until $x$ reaches $4a_i-s$. Beyond this point
+the right side is nonpositive. The zero branch and convex combinations prove the
+rest. The new term contributes $9/16$. Use \eqref{eq:jointsupport} in the direction
+$p_j$ together with the first minimizer's nonnegative directional derivative,
+keeping the factor quadratic remainder. Here $\min A_j$ uses $K$ and $\min A_{j+1}$
+uses $K'$. Since the minimum of $A_j$ is at most its value at $m$, we get
+\[
+ \begin{aligned} \min A_{j+1}-\min A_j\ &\ge 9/16+\beta\|(p_j)_Y\|_F^2/2\\
+ &\quad+\beta[\nabla h_D(u)^\top u-\nabla h_D(u_0)^\top(u-u_0)].
+ \end{aligned}
+\]
+Convexity bounds the bracket below by
+\[
+ h_D(u_0)+\nabla h_D(u)^\top u-h_D(u)
+ =h_D(u_0)+\log((1+b_u)/2).
+\]
+For $b\ge1$, $b-1\ge2\log((1+b)/2)$, and the arithmetic-geometric mean gives
+$\log((1+\sqrt{1+\omega})/2)\ge\frac14\log(1+\omega)\ge\frac18\log(1+2\omega)$. Thus
+both the primal value at $u_0$ and the conjugate value at $\nabla h_D(u)$ control a
+logarithm. The matrix determinant lemma applied to the two rank-one additions gives
+\[
+ \Delta\log\det D\le\log(1+2u_0^\top D^{-1}u_0)+\log(1+2\omega).
+\]
+Thus the bracket times $\beta$ pays at least $18\Delta\log\det D$. The unmodified
+square-root penalty has conjugate gap $1-1/b_u$, which stays bounded at a large
+second endpoint. This is the reason for \eqref{eq:jointradial}. Direct rank-one
+inversion gives
+\[
+ v_jv_j^\top\preceq D^{-1}-(D+uu^\top)^{-1}\preceq D^{-1}-D_+^{-1}
+\]
+since $(1+b_u)^2\ge1+\omega$. Telescoping proves the covariance part of \eqref{eq:jointprefix}.
+
+\emph{Counting in reverse order.}
+
+At a prefix end $t_i=\sum_{h>i}(e_i^\top p_h)^2$, $e_i^\top p_i=a_i$. On the
+feasible set $\phi_i\le1$. If it is positive then $t_i<16a_i^2$. In reverse order,
+inverse Cauchy--Schwarz gives
+\[
+ p_i^\top(I+\sum_{h>i}p_hp_h^\top)^{-1}p_i\ge a_i^2/(1+t_i)\ge1/17
+\]
+for each such term. Since $18\log(1+1/17)>1$, their sum is at most
+$18\log\det(I+\sum p_ip_i^\top)$. By a block Schur complement this is at most
+\[
+ 18\log\det D_{\rm end}+18\sum_i\|(p_i)_Y\|_F^2 .
+\]
+Indeed $(p_i)_X=u-u_0$, so the mean block is bounded by $D_{\rm end}$, and
+$\log(1+t)\le t$ pays the other block. Compare the lower bound summed from a
+nonnegative initial minimum to the final objective at $z_*$. These determinant and
+factor terms cancel in the required direction, and $n^{-10}\|X_*\|^2/2<1$.
+
+\emph{Feasible approximate minimizers.}
+
+Take both answers feasible within $\delta=n^{-10000}$ of their own exact minimizers.
+Objective error $n^{-21000}$ suffices by $n^{-10}$ strong convexity. Define the
+second problem at the \emph{recorded} $m$. Use exact rational $D,a_i,t_i$ on
+recorded data and keep each $v_i$ defined by \eqref{eq:jointradial} on these data,
+evaluating its square root as needed. All determinant and inverse inequalities still
+hold for these columns.
+
+All feasible points have norm below $n^4$, $a_i\in[1,4n^4]$, $t_i\le n^{15}$, and
+the original slack penalties on the base are $n^{50}$-Lipschitz in arguments and
+stored parameters on these ranges by their formulas. The replacement slopes on the
+base are bounded by $n^{30}$ even at a very small $r_i$, since only the active
+quadratic has nonzero slope. The active-branch test $2r_i x_i<r_i^2-t_i$ avoids
+division by a small number when deciding which derivative to use.
+
+Moving the exact second minimizer by $\delta$ changes $v_j$ by at most $\delta$ and
+the updated objective uniformly by at most $n^{1600}\delta$ including the price
+constant and all old terms. Its value at the recorded point therefore exceeds the
+updated minimum by at most $3n^{1600}\delta$.
+
+For the first optimality inequality use the exact first minimizer with displacement
+to the recorded $z'$. Replacing its displacement in \eqref{eq:jointsupport} by the
+recorded displacement changes the summed slack bounds by at most $n^{80}\delta$.
+Replacing $u_0$ and the factor displacement in the lower bound costs at most
+$n^{80}\delta$ by \eqref{eq:jointradial}. Thus $9/16$ still leaves $1/2$ per cut.
+This proves \eqref{eq:jointprefix} for the implemented procedure without any
+stability assumption on the active branches.
+\end{proof}
+
+\section{A curvature estimate along a biased Gaussian path}\label{sec:completegaussian}
+
+To turn the prefix bound into a bound on the number of cuts, we
+need an observable quantity whose drift contains the unknown mean
+$X_*$. The tangent to the objective provides the mean term. Its
+coefficient is a matrix $G$ that must be inverted. We first protect
+the lower eigenvalues of $G$, then control changes of its inverse.
+Both controls will have derivatives that enter the price.
+
+The auxiliary state changes only on cuts. At the root $M=0,S=0$. For $0\le t\le1$ define
+\[
+ C_t=I-t^2 S,\quad
+ \mathcal A_t h=\E h(tM+C_t^{1/2}Z),\qquad
+ \mathcal U_t h(v)=\E h(tv+\sqrt{1-t^2}\,Z).
+\]
+The invariant is $0\preceq S\preceq I/2$. In particular $C_1^{-1/2}$ is bounded. A
+Gaussian sum gives $\mathcal A_1\mathcal U_t=\mathcal A_t$.
+
+\subsection{Three weight systems on the same nodes}\label{sec:completenodes}
+
+In the interpolation formulas, $i$ indexes nodes independently of the cuts. For $i=1,\ldots,N$ put
+\[
+ \tau_i=\rho i^2/N^2,\qquad
+ l_i=\prod_{j\ne i}\frac{j^2}{j^2-i^2}
+ =(-1)^{i-1}\frac{2(N!)^2}{(N-i)!(N+i)!},
+\]
+and write $b_i=|l_i|$, $\gamma_i=b_i/(4i^2)$.
+
+Factor $j^2-i^2$ to obtain the formula. Lagrange interpolation gives $\sum l_i
+p(\tau_i)=p(0)$ for degree $<N$, by matching at $N$ distinct nodes. Also $b_i\le2$,
+$\sum\gamma_i\le1$ by $\sum_{i\ge1}i^{-2}\le2$, and $\gamma_i\tau_i=\eta b_i$.
+
+The signs are essential to cancellation. The positive matrix uses
+the absolute coefficients without normalizing their sum. Define
+\begin{equation}\label{eq:jointresidual}
+ \begin{aligned}G&=\sum_i b_i\mathcal A_{\tau_i}H_f, & R_f(v)&=H_0-\sum_i l_i\mathcal U_{\tau_i}H_f(v),\\
+ \psi(v)&=\|R_f(v)\|_F^2, &\mathcal E&=\mathcal A_1\psi .
+ \end{aligned}
+\end{equation}
+
+\begin{lemma}[A scalar test for low curvature]\label{lem:jointguard}
+The matrix $G$ is positive semidefinite. For every state and every unit vector $x$,
+\begin{equation}\label{eq:jointguard}
+ 1/2\le x^\top H_0x\le x^\top Gx+\sqrt{\mathcal E}.
+\end{equation}
+
+In particular if an estimate of the smallest eigenvalue of $G$ with error $\le1/32$
+is below $1/4$, then $\mathcal E>1/32$. Otherwise $G\succeq aI$.
+
+Uniformly in $v$, $\psi(v)\le n^{22}$. At the root
+\begin{equation}\label{eq:jointroot}
+ \mathcal E_{\rm root}\le (2N)^2\rho^{2N} n^{18}<n^{-1000}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Apply $\mathcal A_1$ to the residual in \eqref{eq:jointresidual}.
+Since $\mathcal A_1\mathcal U_t=\mathcal A_t$ and $H_f$ is positive
+semidefinite, the signed sum in direction $x$ is at most $x^\top Gx$.
+Cauchy--Schwarz bounds the remaining directional term by
+$\sqrt{\mathcal E}$. Use \eqref{eq:jointcorrection} for the lower bound.
+If the test fails, the smallest eigenvalue is below $9/32$, so
+$\mathcal E>(7/32)^2>1/32$. Otherwise it is at least $7/32>a$.
+The uniform bound on $\psi$ follows from
+$\|R_f(v)\|_F\le(1+2N)n^9$.
+
+For the root estimate, use Gaussian orthogonality. Expand $\exp(z^\top v-\|z\|^2/2)$
+in monomials $z^\alpha/\sqrt{\alpha!}$ for real $z$. Its coefficient functions are
+orthonormal for standard Gaussian measure since the integral of the product of two
+generating functions is $\exp(z^\top z')$. They span all polynomials by their
+leading terms.
+
+A square-integrable function orthogonal to them has zero Gaussian-weighted
+exponential transform by its power series, justified on complex compact sets by
+Cauchy--Schwarz against Gaussian exponential moments. Evaluating on imaginary
+arguments gives the zero Fourier transform of an integrable density. Convolution
+with every centered Gaussian is then zero by the explicit Gaussian Fourier integral
+and Fubini. Testing against continuous compactly supported functions and taking the
+variance to zero proves the density vanishes.
+
+Averaging the generating function by $\mathcal U_t$ replaces $z$ by $tz$, so degree
+$j$ receives multiplier $t^j$. The constant cancels in \eqref{eq:jointresidual},
+degrees 1 through $N-1$ vanish, and all remaining multipliers have magnitude at most
+$2N\rho^N$. Sum squares over matrix entries and use $\|H_f\|_F\le n^9$ to get
+\eqref{eq:jointroot}. No coefficients are computed.
+\end{proof}
+
+\subsection{The derivative that contains the target}\label{sec:completetangent}
+
+Write $d_f(y)=g_f(y)^\top y-F^\sharp(y)$. Define the tangent potential using the
+unknown $q$ only for analysis.
+\[
+ \begin{aligned}\mathcal L&=\sum_i\gamma_i[F^\sharp(q)+\mathcal A_{\tau_i}(d_f-g_f^\top q)],\\
+ b_0&=\sum_i\gamma_i\tau_i\,\mathcal A_{\tau_i}[H_f(y)y].\end{aligned}
+\]
+Each bracket is nonnegative by convexity. At the root,
+$\E d_f(W)=\tr H_0-\E F^\sharp(W)$ by integration by parts. Equations
+\eqref{eq:jointentry}, \eqref{eq:jointcorrection} and $\|q\|\le1280d\sqrt\lambda$
+give $\mathcal L_{\rm root}\le29d$. Differentiating at fixed $S$ gives
+\begin{equation}\label{eq:jointderivative}
+ \nabla_M\mathcal L=b_0-\eta Gq,\qquad
+ b_E:=\nabla_M\mathcal E=\E [C_1^{-1/2} Z\,\psi(M+C_1^{1/2}Z)] .
+\end{equation}
+
+The first identity uses $\gamma_i\tau_i=\eta b_i$ and $\nabla d_f(y)=H_f(y)y$. The
+second differentiates the outer Gaussian density. The algorithm estimates the
+vectors $b_0,b_E$ and the arrays $G,\nabla_M G$ in Section~\ref{sec:completework}.
+Only the analysis forms $b_0-\eta Gq$. Neither $q$ nor $\nabla_M\mathcal L$ is an
+input to the algorithm.
+
+\subsection{A private scalar and its one-step drift}\label{sec:completetilt}
+
+After choosing a direction $w$ with $S+ww^\top\preceq I/2$, update
+\[
+ M'=M+wz,\qquad S'=S+ww^\top .
+\]
+The ideal scalar has standard density $\varphi(z)$ multiplied by
+$1+\operatorname{clip}_{[-1,1]}(z/L_0)$, a probability density by oddness of the
+tilt. To analyze the drift, first consider the signed weight $1+z/L_0$. For any
+fixed integrand of polynomial growth in use here, write $A=\mathcal A_t h$ and $A'$
+at the new state.
+
+\begin{lemma}[Restoring the covariance in one step]\label{lem:jointdrift}
+For $0\le t\le1$ and a fixed integrand as above,
+\begin{equation}\label{eq:jointtilt}
+ \int (A'-A)(1+z/L_0)\varphi(z)\,dz=L_0^{-1}w^\top\nabla_M A .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Under the standard normal law the shift $twz$ restores the lost covariance
+$t^2ww^\top$. For the linear part use $\int
+z\varphi(z)A'\,dz=\int\varphi(z)\partial_z A'\,dz$ and differentiate the restored
+integral in $M$. All covariances here are uniformly positive. This proves
+\eqref{eq:jointtilt}, also for $t=1$ and the \emph{fixed} integrand $\psi$. Clipping
+and finite sampling errors are bounded in Section~\ref{sec:completework}. No
+assertion that a biased trajectory has Gaussian marginals is used.
+\end{proof}
+
+\subsection{Controlling the inverse on aligned intervals}\label{sec:completevariation}
+
+An individual inverse can be bounded whenever the lower test
+passes. This alone does not control a sum of outer products with a
+different inverse on each column. We monitor the squared changes on
+dyadic intervals. While an interval is open we use an affine function
+of $G$, called its mark, so that the preceding drift identity applies.
+
+An endpoint is usable if it passes the lower test of Lemma~\ref{lem:jointguard}. Put
+$U=G^{-1}$ there. For accurate measurements $G\succeq aI$. Time now counts cuts. For
+each length $1,2,4,\ldots,2^{\lceil\log_2 T\rceil}$ use consecutive aligned
+intervals starting at time 0. There are $m\le5\lambda$ levels. For each completed
+interval $[s,t]$ with usable endpoints write
+\[
+ Z_{st}=a(U_t-U_s),\qquad X_{st}=\tfrac12 Z_{st}^2-Z_{st}.
+\]
+Subscripts on $G,U$ in this subsection denote times. At level $h$ let $P_e=\exp(\xi\sum X_{st})$, $\xi=1/16$, using the intervals completed through the
+start $s$ of the current interval. Start with $P_e=I$. During that interval define
+\begin{equation}\label{eq:jointmark}
+ Q_h=\xi a U_s P_e U_s,\qquad
+ \mathcal M_h(j)=\tr P_e+\langle Q_h,G_j-G_s\rangle .
+\end{equation}
+This scalar is nonnegative even at a bad endpoint since $G_j\succeq0$ and $a
+U_s\preceq I$. At a usable end replace it by the trace of the updated exponential. A
+lower-guard failure takes precedence and leaves all marks \eqref{eq:jointmark}
+unsettled at that endpoint.
+
+\begin{lemma}[Settlement at an interval endpoint]\label{lem:jointreset}
+Replacing the mark at a usable endpoint by the new trace cannot
+increase it. Thus each level contributes at most
+$\langle Q_h,\Delta G\rangle$ to the change, with $Q_h$ taken before the step.
+\end{lemma}
+\begin{proof}
+Write $Z=Z_{st}$. Since $0\preceq aU_s,aU_t\preceq I$, $\|Z\|\le1$. Direct multiplication gives
+\begin{equation}\label{eq:jointinverse}
+ Z^2\preceq a(U_t-U_s)G_t(U_t-U_s)=Z+aU_s(G_t-G_s)U_s .
+\end{equation}
+We use the following trace estimate. For symmetric $A,V$ with $\|V\|\le1/8$,
+\[
+ \tr e^{A+V}\le\tr e^A+
+ \tr (e^A V)+\tr (e^A V^2).
+\]
+Indeed the derivative of the exponential at $B$ in direction $Y$ is $\int_0^1
+e^{(1-r)B}Y e^{rB}\,dr$, by expanding the exponential and integrating powers.
+Pairing this derivative with $X$ defines a positive symmetric bilinear form on
+symmetric matrices. In an eigenbasis of $B$ the coefficient on entry $ij$ is
+$\int_0^1 e^{(1-r)b_i+rb_j}dr\le(e^{b_i}+e^{b_j})/2$. Hence the quadratic form at
+$X$ is bounded by $\tr (e^B X^2)$.
+
+Along $B=A+tV$ let $g(t)=\tr (e^B V^2)$. By Cauchy--Schwarz for this form,
+$|g'|\le\sqrt{g\tr (e^B V^4)}\le\|V\|g$. The second derivative of $\tr e^B$ is at
+most $g(t)\le e^{1/8}g(0)$. Integrate twice and use $e^{1/8}/2<1$.
+
+Apply this bound with $A=\xi\sum_{\rm old}X_{st}$ and $V=\xi(Z^2/2-Z)$. Since
+$V^2\preceq (9/4)\xi^2 Z^2$, one has $V+V^2\preceq\xi(Z^2-Z)$. Equation
+\eqref{eq:jointinverse} proves the reset inequality. Between successive cuts the
+increase is therefore at most $\langle Q_h,\Delta G\rangle$ with the \emph{old}
+matrix. Within an interval this bound is equality before settlement. No commutation
+between inverses, their differences and the exponential is assumed.
+\end{proof}
+
+After a usable endpoint stop if the measured norm of $\sum Z_{st}^2$ at any
+completed level reaches $10000\lambda$, with absolute measurement error at most 1.
+The sum of linear $Z$ terms telescopes with norm at most 1 on each level. At such a
+stop the updated trace is at least
+\[
+ \exp\big(\xi[(10000\lambda-1)/2-1]\big)>n^{300}.
+\]
+At any active interval start the norm of $P_e$ is at most
+$\exp(\xi[(10000\lambda+1)/2+1])<n^{460}$. The level test precedes numerical
+exponentiation. The proof uses exact state functions for the actual recorded history
+and decisions.
+
+\begin{lemma}[Covariance through the proposed update]\label{lem:jointcov}
+Suppose that all the parent endpoints so far were active and that
+the lower and variation tests met their error tolerances. Under the
+hypotheses of Proposition~\ref{prop:jointpredict}, using the columns
+$w_i=U_{i-1}v_i/B$ to norm error at most $n^{-3000}$ keeps the sum
+$S=\sum_i w_iw_i^\top\preceq I/2$, including the step now proposed.
+\end{lemma}
+\begin{proof}
+Before step $i$ decompose $[0,i-1]$ in binary aligned intervals with at most one per
+level. Express $U_{i-1}$ as $U_0$ plus these differences. For fixed $x$ square
+$v_i^\top U_{i-1}x$ by Cauchy--Schwarz with factor $m+1$. In detail, if $\mathcal
+I_i$ is the binary decomposition, then
+\[
+ (v_i^\top U_{i-1}x)^2\le(m+1)
+ \left((v_i^\top U_0x)^2+
+ a^{-2}\sum_{[s,t]\in\mathcal I_i}(v_i^\top Z_{st}x)^2\right).
+\]
+For any fixed interval the contributing columns have $\sum v_i v_i^\top\preceq I$ by \eqref{eq:jointprefix}. At a given level all distinct intervals used have already been completed and their squared differences have total norm at most $(10000\lambda+1)/a^2$. Thus
+\begin{equation}\label{eq:jointcovariance}
+ \left\|\sum_i U_{i-1}v_i v_i^\top U_{i-1}\right\|
+ \le (m+1)[1+m(10000\lambda+1)]/a^2 < B^2/8 .
+\end{equation}
+This holds through the proposed column because its inverse is from an active parent.
+Summing the rounding perturbations over $T<n^4$ steps leaves $S\preceq I/2$. Test
+the latter inequality explicitly before drawing the scalar. It cannot be the first
+stop on an accurate path. The scale $B=O(\lambda^{3/2})$ suffices by
+\eqref{eq:jointcovariance}.
+\end{proof}
+
+\section{Pricing a cut and amplifying success under joint replies}\label{sec:completeprice}
+
+We now specify the price used in Section~\ref{sec:completepredict}.
+The order matters. The derivative is evaluated before predicting.
+The direction used in the drift identity may depend on the entire
+ordinary batch. The scalar that realizes the drift is still private
+at that point.
+
+Put $Q=\sum_h Q_h$ for the current intervals. For a matrix function $G$, $(\nabla_M
+G)^*Q$ has entries $\langle\partial_{M_k}G,Q\rangle$. Write $\mathcal M_h$ for the current
+mark at level $h$. Define
+\begin{equation}\label{eq:jointprice}
+ \begin{aligned}\mathcal W&=\mathcal L+n^{30}\mathcal E+n^{-20}\sum_h \mathcal M_h,\\
+ c^{\rm ideal}&=\frac{1}{\eta H_x}U[b_0+n^{30}b_E+n^{-20}(\nabla_M G)^*Q].\end{aligned}
+\end{equation}
+Only $\mathcal W$ depends on $q$. The price can be estimated before
+choosing a direction. Use a recorded price $c_j$ within
+$n^{-3000}$ of this expression, as justified below. Equations
+\eqref{eq:jointcorrection}, \eqref{eq:jointroot} and the initial marks give
+$\mathcal W_0\le30d$.
+
+\begin{lemma}[Price of a rejection]\label{lem:jointpayment}
+At an active parent with accurate measurements use the tolerances of Section~\ref{sec:completework}.
+Condition on the full history $\mathcal F$ through the choice of the
+recorded direction, including every copy's replies. With the child's
+marks still unsettled,
+\begin{equation}\label{eq:jointdrift}
+ \begin{gathered}\E [\Delta\mathcal W\mid\mathcal F]
+ \le -\kappa v_j^\top(X_*-c_j)+n^{-50},\\
+ \kappa=\frac{\eta H_x}{B L_0}=2^{-45}H/\lambda^{7/2}.\end{gathered}
+\end{equation}
+\end{lemma}
+\begin{proof}
+By \eqref{eq:jointderivative}--\eqref{eq:jointmark} the gradient being paired with $w/L_0$ is
+$b_0+n^{30}b_E+n^{-20}(\nabla_M G)^*Q-\eta Gq$.
+Indeed, for the ideal direction $w=Uv_j/B$ the pairing is
+\[
+ \frac{v_j^\top U}{B L_0}
+ \left(\eta H_x Gc^{\rm ideal}-\eta Gq\right)
+ =-\frac{\eta H_x}{B L_0}v_j^\top(X_*-c^{\rm ideal}),
+\]
+since $q=H_xX_*$. This also explains why the price must include
+the derivatives of the residual energy and of the matrix in the marks. Section~\ref{sec:completework} bounds the scalar and
+numerical errors. Any subsequent settlements only decrease the marks. Acceptance or
+holding the state changes no term.
+\end{proof}
+
+\subsection{A product bound without independent transcripts}\label{sec:completeproduct}
+
+\begin{proposition}[Simultaneous repetition]\label{lem:jointproduct}
+Condition on an incoming frame satisfying Proposition~\ref{prop:jointentry}
+and fix one correct bin. The probability that all $k_{\rm rep}$ copies
+fail and no required measurement misses its tolerance is at most
+$n^{-100}$. The oracle may choose ties using every query in each
+synchronized batch.
+\end{proposition}
+\begin{proof}
+Analyze the $k_{\rm rep}$ copies together. In the proof only, freeze a copy
+immediately before using data from the first batch whose error exceeds its
+tolerance. If an auxiliary measurement fails after a scalar draw, keep the unsettled
+marks of that child. All other stops also freeze. The measured guard choices are
+used on accurate data. A freeze affects only the analysis. In particular an
+inaccurate auxiliary batch cannot undo a draw already made.
+
+Define a process for each copy using the analytical columns \eqref{eq:jointradial}
+on recorded arguments.
+\begin{equation}\label{eq:jointprocess}
+ Z^{\rm pay}=\mathcal W+
+ \kappa\left(\frac1\beta+\frac{\|Y_*\|_F^2}2+
+            \sum_{\rm cuts} v_i^\top(X_*-c_i)\right)
+ +(T-j)n^{-50},
+\end{equation}
+where $j$ counts the scalar draws of this copy. At both settled and unsettled times
+it is at least $\mathcal W+\kappa j/(2\beta)$ by \eqref{eq:jointprefix}. At the root
+it is at most $32d$ since $\|Y_*\|_F^2/2\le40Cd/H^2$ and \eqref{eq:jointscales}
+holds. No target-dependent quantity in \eqref{eq:jointprocess} is computed.
+
+Between private scalar draws, data, coupled decisions, freezes and settlements
+cannot increase any process. The new cut and its payment in \eqref{eq:jointprocess}
+enter together with the corresponding scalar draw. Condition on the full history
+just before a synchronized set of draws. For each advancing copy the expected
+unsettled value is at most its previous value by \eqref{eq:jointdrift}.
+
+The unsettled values depend on independent fresh scalars, one per advancing copy,
+since the objective, directions, old marks and prices are fixed in this
+conditioning. Inactive factors are constant. The conditional expected product is
+therefore at most the old product. Afterward even a guard decision depending on a
+common public batch can only reduce individual factors or leave them unchanged. This
+proves the product bound by induction through the finite slots. In particular we
+never condition on the event that all the measurements are accurate. Analytical
+freezes can coexist with the actual, still running copies in the joint history.
+
+In the absence of measurement misses, an unfinished copy either stops for low
+curvature, stops for excessive variation, or runs out of iterations. The first two
+have $\mathcal W>n^{28}$ by \eqref{eq:jointguard} or the trace bound. The last has
+$j\ge T-N_{\rm acc}\ge T/2$ and hence
+\[
+ Z^{\rm pay}\ge \frac{\kappa T}{4\beta}=2^{14}D_0^2\ge 2^{14}d .
+\]
+Thus all copies failing with no misses has probability at most
+$(32/2^{14})^{16\lambda}\le n^{-100}$ by Markov's inequality on the product. This
+replaces sequential repetition. For comparison, independent randomness in the
+proposal batches alone would not justify multiplying the success probabilities,
+since replies can depend on all the proposals.
+\end{proof}
+
+\paragraph{Origin of the logarithmic power.}
+
+Acceptances cost $O(\lambda H)$ per solve. The cut cost scale is $O(d B L_0/(\eta
+H_x)+Cd/H^2)$ by \eqref{eq:jointprefix} and \eqref{eq:jointdrift}. The first term is
+$O(d\lambda^{7/2}/H)$ and the second is smaller at \eqref{eq:jointscales}. Balancing
+gives $H\asymp\sqrt d\,\lambda^{5/4}$. Only the doubling count adds another factor
+of $\lambda$.
+
+\section{Finite implementation and proof of the round bound}\label{sec:completework}
+
+We give explicit polynomial budgets with considerable slack. Exact Gaussian
+integrals, the best law, $q$, the true gap and all exact potentials are proof
+objects. All sampled results are recorded at inverse-polynomial precision. The only
+quantities needed from an oracle are relative values of the extension. The proof
+never searches a net or requests a table for a future state.
+
+\paragraph{Entry checks.}
+Before any solve, and on recording the new physical frame, test
+\[
+ R^\top R\succeq n^{-4}I,\qquad \|x\|+\|R\|_F\le n^3.
+\]
+Failure aborts all copies using this frame and returns zero. These
+are exact rational tests on recorded data. For the second, put
+$p=\|x\|^2$, $q_R=\|R\|_F^2$, and check both
+$n^6-p-q_R\ge0$ and $(n^6-p-q_R)^2\ge4p q_R$. For the first, use
+symmetric elimination as described below. The bounds in
+Proposition~\ref{prop:jointentry} ensure both tests pass on an accurate
+prefix, including the final transfer of the inverse bound.
+
+\subsection{From either oracle to the auxiliary measurements}\label{sec:completeobs}
+
+A value batch includes $f(0)$, subtracted before rounding. For subgradients put
+$u=\pi p$ and query the $m_r=n^{100000}$ interior points $t_j u$ with
+$t_j=(j+1/2)/m_r$, $0\le j<m_r$. Use
+\[
+ r_p\left(2+\frac1{m_r}\sum_j g_{t_j u}^\top u\right).
+\]
+For a nonzero interior subgradient $g$, testing a sufficiently small displacement in
+the direction $g/\|g\|$ gives $\|g\|\le1$ by Lipschitzness. The slopes of $f(tu)$
+are monotone in $t$, between $-1$ and 1. The midpoint choice in each cell lies
+between the two extreme one-sided slopes there, as does the average increment slope.
+The cell oscillations sum to at most 2 by monotonicity. Thus the absolute error is
+at most $2r_p/m_r$ for every joint reply rule. If $u$ is approximated, use an inward
+rounded point and add $r_p$ times the endpoint error by Lipschitzness. Retained
+scalar replies can be rounded by bisection on bounded intervals. The baseline and
+all rays in a slot are simultaneous.
+
+\begin{lemma}[Two observations at a shared outer point]\label{lem:jointpair}
+At fixed $(M,S)$, a single auxiliary batch with ideal extension values
+provides unbiased observations of $G,b_0,\nabla_M G,b_E$. The query
+points depend on the state and the fresh random draws alone, with the
+physical frame, correction and temperature held fixed.
+\end{lemma}
+\begin{proof}
+For a specified $y$ draw a smoothing innovation $Z'$ independent of the variables
+determining $y$. Use the Hessian observation
+\begin{equation}\label{eq:jointhessian}
+ \widehat H(y)=\frac{A}{\sigma^2}e(x+Ry+\sigma Z')\,
+ R^\top(Z'Z'^\top-I)R+A\mu R^\top R+\Gamma .
+\end{equation}
+Its conditional expectation is $H_f(y)$ by differentiating the physical smoothing
+density twice. The formula uses the independent physical noise even for a Hessian
+evaluated inside another average. Conditional on $M,S$ the auxiliary batch needs
+these measurements.
+
+\begin{itemize}
+\item At each $\tau_i$, draw $Y=\tau_i M+C_{\tau_i}^{1/2}Z$. Use $\widehat H(Y)$,
+$\widehat H(Y)Y$ and the tensor with slices
+$\tau_i(C_{\tau_i}^{-1/2}Z)_k\widehat H(Y)$. Weight these by
+$b_i,\gamma_i\tau_i,b_i$, respectively. Their expectations summed over nodes are
+$G,b_0,\nabla_M G$. The last identity differentiates the density with respect to its
+mean. Storing the tensor permits contraction with the subsequently computed $Q$.
+\item Draw a shared outer $V=M+C_1^{1/2}Z$. Define $\tau_0=0$, $d_0'=1$, $d_i'=-l_i$
+for $1\le i\le N$. For each of two probes independently choose $I$ uniformly in
+$\{0,\ldots,N\}$ and draw fresh inner $Y'$ and smoothing $Z'$. Form
+\[
+ W=(N+1)d_I'\,\widehat H(\tau_I V+\sqrt{1-\tau_I^2}\,Y').
+\]
+Compute the vector
+\begin{equation}\label{eq:jointprobe}
+ (C_1^{-1/2}Z)\langle W_1,W_2\rangle .
+\end{equation}
+Conditionally on $V$, the two ideal observations are independent with mean $R_f(V)$
+for the same fixed objective. Thus \eqref{eq:jointprobe} has expectation $b_E$ by
+\eqref{eq:jointderivative}. All points are chosen before either reply. Squaring a
+single noisy probe adds a variance term. Independent outer draws would remove the
+conditional square. Sharing the inner noises would also break the factorization.
+\end{itemize}
+\end{proof}
+
+The protection in \eqref{eq:jointguard} uses the exact nonnegative $\mathcal E$. No
+sampled scalar is assumed nonnegative. Deterministic errors from rays and rounding
+are bounded on the full batch below. In particular the independence argument
+concerns the ideal observations and requires no independence of the chosen
+subgradients.
+
+\paragraph{Why share the outer point?} Consider one node with $H_f(v)=1+\tfrac12\sin
+v$ in one dimension. This is a bounded positive Hessian. Its residual is
+$R_f(v)=-\tfrac12 e^{-(1-\rho^2)/2}\sin(\rho v)$. At $M=S=0$ the square of the outer
+average is zero and its mean derivative is zero. After a step with $0<w^2<1/2$, the
+new outer average is a nonzero constant times $\sin(\rho wz)$ as a function of the
+scalar $z$. Its square has strictly positive expectation even under the untilted
+scalar. Thus \eqref{eq:jointtilt} would already fail at this first step for the
+square of the outer average. The conditional square avoids this extra drift.
+
+\subsection{One ordinary pool for the whole local search}\label{sec:completeordinary}
+
+At the proposal $(u_c,P_c)$ draw $W,Z'$ and get $e(x+R y+\sigma Z')$ at
+$y=u_c+P_cW$. For $(u,P)$ in the local region define
+\[
+ V=P^{-1}(y-u),\quad
+ Q_{\rm loc}=\frac{\det P_c}{\det P}\exp[(\|W\|^2-\|V\|^2)/2].
+\]
+Weight the extension value by $A Q_{\rm loc}$ for the value and multiply further by
+\[
+ \big(P^{-1}V,\ \operatorname{sym}(P^{-1}(VV^\top-I))\big)
+\]
+for the gradient. These are the likelihood ratio and derivatives of the candidate
+log density at a fixed $y$. Add the known term
+$A\mu(\|x+Ru\|^2+\|RP\|_F^2)/2-\log\det P$ and its gradient. The exact expectations
+give $J,\nabla J$. Use a separate pool for the current point in the same round.
+
+\begin{lemma}[Local reweighting]\label{lem:jointratio}
+For every feasible candidate in the local ball,
+$\E Q_{\rm loc}^4\le n$.
+\end{lemma}
+\begin{proof}
+Put $m=P_c^{-1}(u-u_c)$, $\Sigma=P_c^{-1}P^2P_c^{-1}$. Then $\|m\|\le16r\sqrt\lambda$ and
+$\|\Sigma-I\|_F\le32r+256r^2<.032$ by expanding the two factors. In an eigenbasis
+with eigenvalues $s_i$, completing each one-dimensional square gives
+\[
+ \log\E Q_{\rm loc}^4
+ =\sum_i\left[-\frac32\log s_i-\frac12\log(4-3s_i)
+                    +\frac{6m_i^2}{4-3s_i}\right].
+\]
+The log terms together vanish to first order at 1 and are at most $10(s_i-1)^2$ by
+bounding their second derivative on this interval. Hence the sum is at most
+$10(.032)^2+7(16r)^2\lambda<\log n$. This is where the extra $\sqrt\lambda$ allowed
+in the mean costs only a fixed polynomial in the batch.
+\end{proof}
+
+\subsection{Finite sample sizes and accuracy}\label{sec:completesample}
+
+\begin{lemma}[Simultaneous measurement accuracy]\label{lem:jointsample}
+The total number of oracle queries is at most $n^{270000}$. With
+probability at least $1-n^{-1000}$ the estimates of
+$G,b_0,b_E,\nabla_M G$ and the ordinary values and gradients have
+joint error at most $n^{-11000}$ at every guarded request. For a local
+pool this includes every feasible point of its local region.
+\end{lemma}
+\begin{proof}
+Use $m=n^{160000}$ rows per pool or node, with independent rows before deterministic
+oracle perturbations. Guard $\|M\|\le n^6$ (automatic with $T<n^4$, $\|w\|\le1$ and
+$|z|\le2L_0$), $0\preceq S\preceq I/2$, and the physical and box bounds. The
+following estimates also apply at any guarded proposal on a wrong guess.
+
+\begin{enumerate}
+\item Every unweighted ordinary entry and every entire scalar entry of
+\eqref{eq:jointhessian}, its three uses above and \eqref{eq:jointprobe} has $L^4$
+norm below $n^{200}$. For instance $\|Y\|$ and $\|V\|$ in the auxiliary experiment
+are bounded by $n^6$ plus a sum of at most three Gaussian norms. The extension is
+bounded by three times one plus the norm of its argument. The score in
+\eqref{eq:jointhessian} costs at most $n^9(1+\|Z'\|^2)$ before the extension. The
+product in \eqref{eq:jointprobe} costs two such scores, $(2N+2)^2$, a Frobenius
+pairing and one additional normal factor. In the ordinary pool use $\|P^{-1}\|\le16$
+and the box radii $\le n^2$. These bounds give the stated margin, for example using
+$\|\|Z\|\|_{p}\le\sqrt{pd}$ for even $2\le p\le64$ from the Gaussian moment
+recursion and the triangle inequality in $L^{p/2}$. By Cauchy--Schwarz a weighted
+ordinary entry has $L^2$ norm at most $n^{201}$.
+\item Zero out rows outside $[-n,n]$ (retaining the fixed denominator $m$). That is,
+set the whole summand to zero if any sampled normal coordinate leaves this interval.
+On the other rows clip the ordinary log ratio to $[-48000\log n,48000\log n]$ before
+exponentiating. The window bias is below $n^{-30000}$ by Cauchy--Schwarz and the
+Gaussian tail. Above the upper cutoff the bias is at most
+$n^{201}(n/n^{192000})^{1/2}$ by the fourth moment and Markov. Raising the tiny
+ratios to the lower cutoff costs $\le n^{200-48000}$. These bounds also cover
+single-point comparison pools.
+\item On this window all clipped scalar entries, and their Lipschitz bounds in the
+local candidate and in the sampled coordinates inside the window, are below
+$n^{48300}$. Indeed the normal norms are $\le n^2$, the extension is 5-Lipschitz,
+and derivatives of the ordinary log ratio use $P^{-1}$ and at most quadratic
+polynomials in $V$. The exponential after clipping is $n^{48000}$-Lipschitz. For the
+auxiliary coordinates require
+\[
+ \|\widehat\Gamma-\Gamma\|_F\le n^{-300000},\qquad
+ \|\widehat{C_t^{\pm1/2}}-C_t^{\pm1/2}\|_F\le n^{-300000}.
+\]
+Use the ramp on $[0,C]$ and the two root functions on $[1/2,1]$, respectively, as
+detailed in Section~\ref{sec:completesolve}. Matrix and vector sums here have fewer
+than $n^{10}$ terms per row. The bound includes perturbations of a relative
+extension value and of the known correction.
+\item For a bounded variable in $[-K,K]$ the average of $m$ independent copies has
+deviation $t$ with probability at most $2e^{-mt^2/(2K^2)}$. Indeed the log moment
+generating function of the centered variable has second derivative equal to a tilted
+variance, bounded by $K^2$. Integrate twice, use independence and optimize
+exponential Markov in both signs. Use $K=n^{48300}$ and $t=n^{-12000}$. For the
+ordinary pool apply the bound on a theoretical mesh of spacing $n^{-80000}$ of the
+feasible region. Its log size is $O(d^2\log n)$ by subdividing a containing cube
+into cells of diameter at most this spacing and taking one point per occupied cell.
+Interpolate the clipped expectations and the sample sums by the same Lipschitz
+bound. This union bound covers every adaptive local iterate. Auxiliary data require
+only a union over the polynomial number of entries. No mesh is constructed.
+\item For finite coins use a grid of mesh $\Delta\le n^{-300000}$ within a factor
+two of that value. On $[-n,n]$ put masses proportional to midpoint normal densities.
+Round the cumulative probabilities to a dyadic grid of step at most $\Delta^3$ and
+use a fixed-length uniform bit string. The law of cells differs from the continuous
+normal rounded to cells by $O(\Delta)$ in total variation, including the tail, since
+the integral of the absolute density derivative is bounded. Use the cell width times
+the midpoint density for each unnormalized mass, so their sum stays bounded away
+from zero. One can compute unnormalized masses to absolute error $\Delta^3$ before
+normalization and use nonnegative rounded masses. The grid has polynomial size. The
+same discrete approximation works for the uniform index in \eqref{eq:jointprobe}.
+Couple all draws to the ideal cells, charging the total failure probability by a
+union bound. On matching cells, the Lipschitz estimates give negligible error.
+
+Use precision $n^{-300000}$ for inward-rounded endpoints and for
+replies after conversion, and use the ray count of
+Section~\ref{sec:completeobs}. On the window each $r_p\le n^{30}$, so even after the
+maximal clipped weight and the two factors in \eqref{eq:jointprobe} the
+deterministic error is below $n^{-30000}$. Each ideal probe can be perturbed with
+knowledge of all the other probes. The bound is pathwise.
+\item The number of bins is below $n^{541}$. Including repetitions, slots,
+coordinates, nodes and all solves, there are fewer than $n^{600}$ pools and fewer
+than $n^{161000}$ scalar random coordinates before ray expansion. Conditional on any
+past the fresh ideal pools obey the same bounds. Combining the preceding estimates
+yields total failure probability below $n^{-1000}$ for the sampling tolerances.
+Equivalently one can union bound first misses at guarded requests. We can therefore
+use joint errors $n^{-11000}$ for $G,b_0,b_E,\nabla_M G$ and ordinary values and
+gradients, including summation and evaluation errors by using guard digits. Each
+oracle row costs at most two extension endpoints plus any shared baseline or the
+midpoint rays. Even counting \emph{all rounds together}, $n^{270000}$ bounds the
+number of queries.
+\end{enumerate}
+
+All bounds are for fixed exponents. The sampling proof involves no factor of the
+dimension of a polynomial space of degree $N$.
+\end{proof}
+
+\subsection{Guard order, prices and the scalar coin}\label{sec:completefinite}
+
+Retain the measured symmetric $G$ at each visited state. Before inversion test the
+least eigenvalue against $1/4$ to error $\le1/32$ including measurement. At active
+endpoints the true inverse has norm $\le8$ and inverse errors are at most $128
+n^{-11000}$ by the inverse difference identity, with negligible evaluation error.
+Thus $n^4$ differences and squared sums permit variation-test error below 1. For
+spectral tests use bisection on a scalar shift, testing positive definiteness by
+elimination or leading principal minors. For exact PSD tests on rational data one
+can eliminate a positive diagonal pivot by Schur complement, rejecting a negative
+diagonal or a nonzero entry in a zero diagonal row. On any branch also require the
+recorded matrix to be at least $I/8$ before inverting it. The test uses only
+rational arithmetic and passes whenever the preceding lower test passes with the
+stated accuracy.
+
+Only exponentiate at active interval starts. Along the segment joining the true and
+computed symmetric exponential arguments the top eigenvalue is bounded by the larger
+endpoint bound. The derivative formula in Section~\ref{sec:completevariation} bounds
+the error amplification in Frobenius norm by the exponential of this bound. With the
+margin $n^{460}$, the resulting joint error in $Q$ is below $n^{-10000}$ and
+$\|Q\|_F\le n^{470}$. In particular the active argument has norm $O(\lambda)$ by the
+telescoping identity.
+
+The analytic bounds on $H_f,\psi$ and Gaussian moments give
+$\|b_0\|,\|b_E\|,\|\nabla_M G\|_F\le n^{100}$. The price \eqref{eq:jointprice} has
+norm $<n^{1000}$ and can be recorded to norm error $\le n^{-3000}$, since
+$\eta^{-1}<n$, $H_x\ge1$. The same tolerance suffices for $w$. Record $w$ and scalar
+$z$ as dyadics and keep the exact sums $S=\sum ww^\top$, $M=\sum wz$. The analysis
+always uses these actual states. Abort a copy if the recorded price exceeds
+$n^{1500}$ in norm, if $\|w\|>1$ or if $S+ww^\top\not\preceq I/2$. Test each price before use and the latter
+two conditions before drawing the scalar. Enforce the same bounds on
+incorrect guesses.
+
+For the biased scalar use the clipped density in Section~\ref{sec:completetilt} on
+$[-2L_0,2L_0]$ with a dyadic grid of mesh at most $n^{-10000}$ within a factor two.
+Normalize and round masses as for the ordinary normals. The tilted density has
+bounded integrated absolute derivative. On the one-step line the entries of $G$,
+$\mathcal E,\mathcal L$ and their first mean derivatives are bounded in joint norm
+by $n^{200}(1+|z|^4)$ by \eqref{eq:jointcorrection}, \eqref{eq:jointresidual},
+\eqref{eq:jointderivative}, the growth bounds, $C_t\succeq I/2$ and Gaussian scores.
+Including all weights and old $Q$ costs less than $n^{800}(1+|z|^4)$.
+
+The error of replacing the signed tilt by the truncated clipped law is therefore at
+most $n^{900}\exp(-L_0^2/4)$ by integrating the standard tail against the
+polynomial. Discretizing the bounded interval adds at most $n^{900-10000}$ using the
+derivative bounds. The directional and price errors cost at most $n^{900-3000}$ in
+\eqref{eq:jointdrift}. Their sum is below $n^{-50}$. The one-step error does not
+require coupling a long trajectory to exact comparisons.
+
+\subsection{Implementing the convex minimizations}\label{sec:completesolve}
+
+\begin{proposition}[Work of the local computations]\label{lem:jointwork}
+All predictions, local minimizations and projections can be carried
+out to the stated tolerances with polynomially many arithmetic operations
+in $n$. The work cap holds even if a guess is wrong or a measurement
+fails. For a correct bin with accurate data these procedures produce feasible
+answers whenever the corresponding step is reached.
+\end{proposition}
+\begin{proof}
+The projected iterations below have fixed lengths determined by the
+desired objective error. Their inner projections require only the
+recorded constraints.
+
+\emph{Base projection.} Both $\mathcal D$ and $K_0$ are products of a mean ball and
+a spectral interval intersected with a Frobenius ball. Their diameters are below
+$n^4$, and $(0,I)$ and $\mathsf L^{-1}(0,I)$ are centers of interior balls of radii
+$1/4$ and $1/(4H)$, respectively. In particular the mean radius in the normalized
+box is $1280d/H$, and $C$ is greater than one by a fixed margin. Project the mean
+radially. For a symmetric input $Y$ the factor projection is obtained by clipping
+the eigenvalues of $\alpha Y$ to the prescribed interval, with $\alpha=1$ unless the
+Frobenius bound is violated. In the latter case decrease $\alpha$ to achieve
+equality.
+
+Indeed for a squared ball multiplier $t\ge0$ the penalized squared distance reduces
+to projection of $Y/(1+t)$ on the interval. In a diagonalizing basis, off-diagonal
+entries only increase the squared distance and diagonal entries must lie in the
+interval. Complementary equality for the ball then proves optimality. The clipped
+norm is continuous and nondecreasing in $\alpha\in[0,1]$ since the floor is
+positive. The matrix is $\|Y\|_F$-Lipschitz there.
+
+Exact eigenvectors are unnecessary. On $[-K,K]$ a scalar Lipschitz function has a
+degree-$j$ Bernstein approximant with uniform error $\le K\,\mathrm{Lip}/\sqrt j$.
+After rescaling, the polynomial at $x\in[0,1]$ is the expectation of the function at
+a binomial proportion of mean $x$ and variance $\le1/(4j)$. The spectral theorem
+passes the bound to operator norm, with $\sqrt d$ loss in Frobenius norm. Evaluate
+the polynomial by ordinary matrix arithmetic. This implements clipping and the ramp,
+as well as square roots and inverse roots on intervals separated from zero.
+
+In particular for the three auxiliary matrix approximations of
+Lemma~\ref{lem:jointsample}, take $j$ large enough that the scalar
+approximation error is at most $n^{-300000}/(4\sqrt d)$. Round the scalar
+coefficients to this same absolute tolerance. At each eigenvalue the
+Bernstein basis is nonnegative and sums to one, so coefficient errors
+pass through with factor one. This uses the spectral theorem at a
+fixed input matrix. The remaining half of the Frobenius error budget
+covers the final rounding.
+
+Evaluate the matrix powers and sums exactly over the rationals on
+rounded rational inputs. Individual binomial coefficients can approach
+$2^j$ up to polynomial factors, so rounding each power separately at
+fixed precision can destroy the accuracy. Matrix de Casteljau evaluation
+with exact rational operations is another implementation. With a common
+denominator, its bit length grows at most linearly with the degree
+times the input word length, up to polynomial factors in $d$.
+
+Bisection in $\alpha$ with accurate norm tests suffices. At an ambiguous test the
+computed radius is within a prescribed tolerance of the bound. If $P_1,P_2$ are
+exact clipped factors at ordered parameters, their ordered nonnegative eigenvalues
+give $\|P_1-P_2\|_F^2\le|\|P_1\|_F^2-\|P_2\|_F^2|$. This controls the distance even
+on flat intervals, including the test at $\alpha=1$. Otherwise shrink the parameter
+interval using its Lipschitz bound.
+
+To ensure feasibility, if the approximate point is within $e$ of a feasible point,
+mix toward the fixed interior center of inradius $s_0$ by $2e/s_0$ for $e<s_0/4$.
+The mixed point has room for another $e$ of rounding by convexity. The cost is
+polynomial in $1/s_0$ times $e$. This gives arbitrarily accurate feasible base
+projections with polynomial effort.
+
+\emph{Projected steps.} On a compact convex set of diameter $\le D_b$ for an
+objective with reported gradient norms $\le M_b$, take $m$ projected steps of length
+$\alpha=D_b/(M_b\sqrt m)$ and average the pre-step points. Use upper bounds at least
+one. If gradient errors are at most $e_g$, subgradient inequalities have additional
+additive error $e_s$, and feasible projections are within $e_p$ of exact, the gap is
+at most
+\[
+ D_b M_b/\sqrt m+D_b e_g+e_s+(2D_b e_p+e_p^2)/(2\alpha).
+\]
+Indeed expand squared distance to a minimizer, use the projection inequality and add
+the stated distance perturbation. Telescope and apply convexity. To achieve gap
+$\delta$ take the next square $m\ge(10D_bM_b/\delta)^2$, and each remaining term
+$\le\delta/10$. In the ordinary optimization apply this to the \emph{true} $J$ with
+the uniformly accurate field. The clipped sample estimates need not themselves be
+gradients of a convex function.
+
+\emph{Further constraints.} Suppose convex inequalities $h_i(z)\le0$ on the base
+have a common point of slack $s_0>0$, which need not be known. For $0<\delta\le1$
+set $\zeta=\min(s_0/4,\delta s_0/(20D_bM_b))$ using the unpenalized bound. Minimize
+on the base
+\[
+ F_b(z)+\frac{4(D_bM_b+1)}{\zeta}\max(0,\max_i h_i(z)+2\zeta)
+\]
+to gap $\delta/4$ with the enlarged subgradient bound. A comparator formed by mixing
+the constrained optimum by $2\zeta/s_0$ toward the slack point incurs no penalty and
+increases the original objective by $\le\delta/10$. Since the original objective
+range is $\le D_bM_b$, the positive tightened violation is $\le\zeta/4$. This gives
+true feasibility, rounding slack and original gap below $\delta$.
+
+Extend the negative log of a new cut below 1 by its tangent at 1. All other
+nonlinear terms have the bounds of Section~\ref{sec:completepredict}. On the base
+every required bound is polynomial, including the coefficients of
+\eqref{eq:jointplane}. For example, $n^{100}$ bounds the unpenalized subgradient
+norms of the prediction problems by \eqref{eq:jointradial}, the cut slope bounds and
+$T<n^4$. The terms containing old prices are constant in the optimization variables.
+A bound $n^{50}$ suffices for ordinary true gradients, the gradients of squared
+distances at the projection inputs and the coefficients of the additional
+constraints. For an ordinary projected step the input is within the diameter of the
+base from the last feasible point, since the step length times the gradient bound is
+at most that diameter.
+
+A near-maximizing constraint gives a subgradient with additive error its deficit.
+For a norm within a tiny tolerance of zero one may use zero with additive error at
+most that tolerance. Exact rational branch tests suffice for the slack quadratics.
+Compute gradients from \eqref{eq:jointradial} to the necessary tolerance. After
+averaging, any final dyadic rounding can be preceded by a sufficiently small mix
+toward the interior base center, spending less than half of the remaining additional
+slack and objective allowance. One can reduce the requested gap by a factor of two
+first.
+
+Use the last procedure for the prediction problems (common slack 1), and for the
+squared-distance projection in \eqref{eq:jointplane} (slack $n^{-400}/3$). Squared
+distance divided by two is 1-strongly convex, so objective error $e_p^2/2$ gives
+distance $e_p$.
+
+For ordinary optimization, \emph{project each step onto the base intersected with
+the local ball} by using the penalty procedure only on the squared-distance
+objective, with the additional constraint $\|z-y\|_{\rm loc}-r\le0$ and slack $r$ at
+$y$. This inner computation uses known distances. Start the outer steps at $y$. All
+empirical field calls are then within the proved region. The nesting has depth one.
+The available $n^{-2000}$ ordinary errors suffice for gap $n^{-1200}$ since
+$D_b<n^4$. Smaller tolerances required in the prediction problems involve only
+stored data, with no further oracle sampling.
+
+For example, the ordinary outer iteration can take $D_b=n^4$,
+$M_b=n^{50}$, $m=100n^{2508}$ and $e_p=n^{-2600}$.
+Then $\alpha=n^{-1300}/10$, so the displayed projection error term is
+below $n^{-1200}/10$. Test $\|\hat g\|\le n^{40}$ before multiplying by
+$\alpha$ and before constructing \eqref{eq:jointplane}. The projection
+onto \eqref{eq:jointplane} uses a squared-distance objective even when
+the halfspace may be infeasible. Check all its constraints and test
+$\|\hat p-m\|\ge2.5$ before dividing. These checks ensure that the
+same arithmetic bounds apply even to inaccurate data.
+
+\emph{Arithmetic conventions and caps.} Rationals may be retained for predictions,
+constraints, prices and frame updates after the indicated rounding. The frame
+products across $4\lambda$ updates have polynomial length with common dyadic
+denominators. The sums defining $D,t_i$ use recorded endpoints, and the formula for
+each $v_i$ can be stored with its rational input and one square root, avoiding a
+growing nest of radicals. Inverses of guarded rational matrices can be computed by
+elimination. Determinants and minors have polynomial bit lengths by the product
+expansion after clearing denominators. The interpolation coefficients can use the
+factorial formula or its ratio recursion.
+
+For exponential evaluation on arguments of magnitude $K$ use Taylor truncation with,
+for instance, $\lceil100(K+\log(1/e)+1)\rceil$ terms for error $e<1$, by the
+factorial remainder. The same bound holds for symmetric matrices of norm $\le K$.
+Compute logarithms by power-of-two scaling and the series
+$2\sum_{j\ge0}t^{2j+1}/(2j+1)$ with $t=(x-1)/(x+1)$ on $1\le x\le2$. No unbounded
+likelihood is exponentiated.
+
+All the ranges and inverse error targets here are polynomial in $n$, or require only
+polynomially many digits in $n$ for intermediate polynomial evaluations. For
+example, rational powers in one Bernstein or Taylor evaluation have degree
+polynomial in $n$, and can be formed exactly on rounded rational arguments before
+final rounding. Sum rounded entries using common denominators or retain guard digits
+for the number of terms. Projection and optimization iterations re-round with the
+indicated feasible error at each step. These rules use polynomial sequential
+arithmetic, including the finite grids for scalar sampling. They make no
+precision-length claim for the unbounded raw value offset.
+
+Apply the same loop limits on every branch using the a priori bounds. Reject a copy
+before inversion if a required test fails, before using an out-of-range price, or on
+infeasible numerical outputs. Check feasibility of recorded constraints on rational
+data. Correct guesses with accurate inputs satisfy the error margins proved above.
+On other guesses the program need not determine whether a hidden feasible point
+exists. It runs the bounded procedure, discards invalid outputs and never queries
+outside the allowed domain. These checks also bound work on erroneous samples.
+\end{proof}
+
+\subsection{Selection, accuracy and worst-case cost}\label{sec:completefinish}
+\begin{proof}[Proof of Theorem~\ref{thm:jointprice}]
+
+At the end of each solve compare \emph{all} feasible candidates by fresh ordinary
+value pools centered at the candidates. This includes candidates from wrong guesses.
+If a correct-bin repetition has finished and the comparisons are accurate, the
+selected point has gap below $n^{-350}+2n^{-2000}<n^{-100}$ from $J_*$. Thus the
+entry induction continues. By Proposition~\ref{lem:jointproduct} and
+Lemma~\ref{lem:jointsample}, a first failure across $4\lambda$ solves has
+probability at most $4\lambda n^{-100}+n^{-1000}<n^{-80}$. This uses the bound
+conditionally at every entering frame, with no union over hypothetical histories.
+
+Each iteration costs at most two oracle rounds across all bins and repetitions.
+Allow two extra slots for terminal settlement and comparison. The cap is
+\[
+ 4\lambda(2T+2)=O(\sqrt d\,\lambda^{13/4})=O(\sqrt d\, L^{13/4}).
+\]
+Section~\ref{sec:completework} gives one fixed polynomial in $2d/\eps$ for queries
+and another for work. The $\eps$ exponent is independent of all interpolation
+degrees and dimensions. The costs include initialization and final selection.
+
+On the accurate path, at $A=n$ compare the last law to the halfway interpolation
+between it and a point mass at a true ball minimizer $x_*$. The new factor is $R/2$
+and the mean is $(x+x_*)/2$. Convexity and the entropy loss $d\log2$ give
+\[
+ \E h(x+RW)-h(x_*)\le 2(g_{\rm out}+d\log2)/n .
+\]
+By Jensen, the extension bound and the quadratic at $x_*$,
+\[
+ f(\pi x)-f_*\le[2(.08+\log2)d+5\sqrt d+1/2]/n.
+\]
+Use an inward rounded projection within $n^{-3}$, keeping the gap below $\eps/2$.
+The gap is at most 2 on every fallback or erroneous run. Consequently the failure
+probability is below $n^{-80}<.01$, and the expected gap is at most
+$\eps/2+2n^{-80}<\eps$.
+\end{proof}
+
 \section{Reduction to a global objective}\label{sec:extension}
+
+We now turn to the comparison results in Section~\ref{sec:intro}.
+We return to the notation of \eqref{eq:scale}--\eqref{eq:phi} unless
+a different choice is specified. We include the extension in this
+notation because the continuous query constructions use an additional
+almost-sure simulation property.
 
 Fix a minimizer $u\in\ball$, which exists by compactness. We adapt the
 radial extension of Fokkema et al.~\cite{FHM}, building on
@@ -3863,7 +5345,7 @@ into a bound on the number of cuts.
 
 \subsection{Arithmetic and the oracle boundary}
 
-For the two uniform algorithms only, round $\eps$ down to a dyadic
+For the two algorithms of Theorem~\ref{thm:uniform}, round $\eps$ down to a dyadic
 within a factor two and use the rounded accuracy throughout. Take the
 supplied integer $k$ in the stated range. Choose dyadic parameters
 by integer comparisons after raising to the required powers.
@@ -4924,12 +6406,13 @@ f(X)-f_*\le5(n^{-3}+n^{-4})\sqrt d+n^{-2}(1+dn^{-8})/2+
 \]
 A gap of at most two on the exceptional event proves both output criteria.
 
-This proves Theorem~\ref{thm:uniform}. The uniform construction
+This proves Theorem~\ref{thm:uniform}. Its second construction
 estimates an array at the current state. The scalar
 test in Theorem~\ref{thm:fixed} propagates a posterior average and
 requires a policy for every possible public reply. A bound on the
 number of samples for that scalar alone gives no algorithm for
-computing those policies.
+computing those policies. Theorem~\ref{thm:jointprice} bypasses the
+policies by estimating the derivative in \eqref{eq:jointprobe}.
 
 \section{One objective for all subdivisions of a doubling}\label{sec:blocks}
 
@@ -6554,8 +8037,46 @@ The probability of a first failure is at most $Tn^{-30}\le n^{-27}$.
 
 \section{Scope of the companion checks}\label{sec:checks}
 
-All proofs are analytic. The accompanying \texttt{verify.py} uses
-fixed seeds and a fixed trial count. The determinant products, the
+All proofs are analytic. The accompanying \texttt{verify.py} contains
+five finite test suites. The first four test the comparison arguments.
+The fifth concerns Theorem~\ref{thm:jointprice}. The default and reduced
+runs have fixed seeds and fixed workload counts. An optional timed
+run of the fifth suite checks the clock between workloads, so its
+counts depend on the machine. Reproduction instructions and the
+mapping to the five suites are in the accompanying \texttt{README.md}.
+
+\paragraph{The uniform square-root bound.}
+The fifth suite checks the interpolation identities, slack inequalities
+and midpoint ties on rational examples. A finite tree tests a product
+of two nonnegative processes with coupled decisions and fresh private
+coins. Random matrix paths test \eqref{eq:jointinverse}, the trace reset
+and the covariance estimate through the proposed column. Numerical
+checks of the drift use scalar examples and a two-dimensional
+quadratic perturbed by cosine terms. Removing either derivative from
+the price, reversing the tilt, using separate outer points, squaring
+one noisy observation and sharing coins give negative controls.
+
+A scalar experiment varies both mean and factor over four doublings
+for $f(u)=37+l u+k|u|$ with $|l|+k<1$ and $k\ge0$. The extension is
+piecewise affine. This permits conditional integration at a shared
+outer point and a separate comparison using folded-normal moments.
+Another test samples noisy signed probe pairs. The first pass of
+the auxiliary quadrature is always discarded and counted separately.
+Subsequent passes compare the inputs divided by $\eta$ to a fixed
+reference. At the finest resolution both formulas use the same
+outer grid. This diagnostic gives no certificate for the price.
+A second polygon search looks for a smaller value of the frozen
+objective. Its incumbent is an upper bound on the minimum. The
+minimizer comparison in Proposition~\ref{prop:jointpredict} is analytic.
+
+These experiments use rescaled parameters, a reference bin, selected
+points, numerical integration and finite search. They do not exercise
+the full sample sizes, every guard, or the general convex solvers.
+In particular they establish neither simultaneous accuracy over the
+local region nor a probability estimate for every history.
+
+\paragraph{Comparison arguments.}
+The determinant products, the
 Schur comparison, a noncommuting inverse identity, scalar Gaussian
 moments and univariate Hermite identities are checked in exact
 arithmetic. Further exact examples include \eqref{eq:wick} for
@@ -6577,8 +8098,7 @@ The inverse example checks a scalar lower estimate. A selected path
 does not measure the probability in \eqref{eq:overshoot}, and the
 clipping and inverse tests establish no uniform tail bound. The program
 neither solves the full finite game nor certifies the quantifiers over
-objectives, transcripts or subdivisions. Deterministic replay instructions
-are given in the accompanying \texttt{README.md}.
+objectives, transcripts or subdivisions.
 
 \begin{thebibliography}{99}
 \setlength{\itemsep}{2pt}
