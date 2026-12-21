@@ -1,9 +1,9 @@
 {
-  "title": "Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames",
+  "title": "Parallel Convex Minimization at and across the Accuracy Threshold",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "version": "4.1.0",
-  "publication_date": "2026-12-21",
+  "version": "5.0.0",
+  "publication_date": "2026-12-22",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -16,14 +16,14 @@
       "affiliations": []
     }
   ],
-  "description": "<p>We minimize a fixed convex 1-Lipschitz function on the Euclidean unit ball in dimension d. Write L = log(2d/ε). One uniform randomized algorithm uses O(√d L<sup>13/4</sup>) adaptive rounds, with (2d/ε)<sup>O(1)</sup> queries and sequential local arithmetic operations per round in the worst case. All degrees are universal. Either exact values alone or arbitrary interior subgradients alone suffice. Subgradient choices may depend on the past and the entire current batch. The output is always feasible, has expected error at most ε and attains error at most ε with probability at least 0.99.</p><p>At each doubling of inverse temperature, the algorithm predicts a Gaussian mean and factor. Two convex minimizations convert a failed local step into a cut. A radial penalty controls both endpoints of the change in prediction. Signed interpolation cancels low degrees of a curvature residual, while positive weights control the tangent and the inverse curvature matrix. Two conditionally independent probes at a shared Gaussian point estimate the derivative of the mean squared residual. A product estimate amplifies success even when joint replies couple the repetitions.</p><p>The algorithm uses no advice, prior on objectives, minimax game, exact integration or optimization oracle. The work bound counts comparisons at the oracle boundary and exact subtraction of the value offset before rounding. Separate query bounds give explicit batch sizes and shorter schedules at very high precision. We also bound the cost of charging Gaussian displacements for every subdivision of one temperature doubling.</p><p>For ℓ = log(1/ε) ≥ (1/4 + c) log d with fixed c &gt; 0, every fixed polynomial width in d and 1/ε requires Ω(min{√(dℓ), d}) rounds in the worst case, even with joint values and gradients. The order is sharp for ℓ = Ω(d).</p><p><strong>Lean 4 companion library:</strong> The accompanying archive <code>SPILL1Lean_4K.tar.gz</code> (21 files, 5,758 lines, 128 audited declarations, Lean 4.35.0, pinned Mathlib <code>56a005855ea17e0b0958f73ec801ae140b0a1679</code>) formally verifies core lemmas, exact identities (including the explicit <code>Lagrange.basis</code> to <code>lagrangeWeight</code> bridge), parameter and budget inequalities, 1D and product-Gaussian Hermite foundations, finite-law concentration, unbiasedness, and amplification steps, and guard checks from the proof of Theorem 1 (Sections 2–6). It is a modular foundation library and does not constitute an end-to-end machine verification of Theorem 1 as an executable algorithm over an adaptive transcript space, a sequential RAM/bit-complexity model, the matrix-exponential Duhamel trace inequality, infinite-dimensional L<sup>2</sup>(&phi;<sub>d</sub>) Hermite completeness, full spectral perturbation/discretization proofs, or Theorems 2–9. All 128 audited declarations contain 0 <code>sorry</code>, 0 custom axioms, and 0 <code>native_decide</code>, depend strictly on <code>[propext, Classical.choice, Quot.sound]</code>, and pass four independent kernels: <code>lake build</code> (0 code warnings), <code>lake env leanchecker --verbose</code>, <code>lake env leanchecker-paranoid --verbose</code>, and Rust <code>nanoda_bin</code> (<code>Checked 50470 declarations with no typechecker errors</code>).</p>",
+  "description": "<p>How many adaptive batches are necessary to minimize a fixed convex 1-Lipschitz function on the Euclidean unit ball? For every fixed tolerance 0 &lt; ε &lt; 1, the eventual optimum in high dimension is exactly ⌈ε<sup>−2</sup>⌉ − 1 rounds. The upper bound uses one universal polynomial budget. The lower bound holds eventually for each fixed polynomial width cap, even with joint exact values and gradients.</p><p>Write D = log(2d), b = √(d/D), L = log(2d/ε) and J = log(2 + L). A uniform randomized algorithm uses O(min{ε<sup>−2</sup>, (b/ε)<sup>2/3</sup>, √d L<sup>11/4</sup>/J<sup>1/4</sup>}) rounds with polynomial width and sequential work per round. Either exact values or arbitrary interior subgradients suffice. The output is feasible on every run and has error at most ε in expectation and with probability at least 0.99.</p><p>Descent remains optimal in order down to the scale (D/d)<sup>1/4</sup>. At ε = d<sup>−1/4</sup>, a single batch of Gaussian samples supports optimization throughout a neighborhood, giving O(√d/D<sup>1/3</sup>) rounds. At finer accuracy the proof combines a changing prediction metric with a positive Gaussian quadrature rule. A finite family of smooth strictly convex objectives gives lower bounds for an oracle revealing whole neighborhoods. At ε = d<sup>−α</sup> the optimal dimension exponent under a sufficiently large fixed polynomial cap is min{2α, 1/2}. The exact logarithmic factors at d<sup>−1/4</sup> and 1/d remain open.</p>",
   "keywords": [
     "parallel convex optimization",
     "adaptive query complexity",
     "Gaussian smoothing",
-    "Hermite polynomials",
-    "cutting planes",
-    "oracle lower bounds"
+    "oracle lower bounds",
+    "subgradient methods",
+    "Gaussian quadrature"
   ],
   "license": "cc-by-4.0",
   "access_right": "open",

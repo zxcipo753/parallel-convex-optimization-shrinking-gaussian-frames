@@ -1,80 +1,78 @@
-# Sublinear-Round High-Accuracy Parallel Convex Optimization via Shrinking Gaussian Frames
+# Parallel Convex Minimization at and across the Accuracy Threshold
 
-[Qian Peng](https://orcid.org/0009-0009-2486-2485) and [Peiwei Wu](https://orcid.org/0009-0008-3096-1669) · 21 December 2026
+[Qian Peng](https://orcid.org/0009-0009-2486-2485) and [Peiwei Wu](https://orcid.org/0009-0008-3096-1669) · 22 December 2026
 
-[Paper](main.pdf) · [LaTeX source](main.tex) · [Companion checks](verify.py) · [Zenodo archive for all editions](https://doi.org/10.5281/zenodo.25423143)
+Correspondence goes to [Qian Peng](mailto:qianpeng@student.unimelb.edu.au).
 
-## A uniform square-root round bound
+[Paper](main.pdf) · [LaTeX source](main.tex) · [Companion checks](verify.py) · [Project concept DOI](https://doi.org/10.5281/zenodo.25423143)
 
-Theorem 1 gives one randomized algorithm for minimizing a fixed convex 1-Lipschitz function on the closed Euclidean unit ball. Choose either exact values alone or arbitrary interior subgradients alone. Ties may be resolved using the entire current batch and all past replies. All queries in a batch are fixed before any answer arrives.
+## How many batches are necessary?
 
-Write $P=2d/\varepsilon$ and $L=\log P$. The worst-case bounds are $O(\sqrt d\,L^{13/4})$ adaptive rounds, $P^{O(1)}$ queries per round and $P^{O(1)}$ sequential local arithmetic operations per round. The degrees are universal. The output $X$ is always feasible and satisfies
+A convex 1-Lipschitz function is fixed on the Euclidean unit ball before the first random draw. A batch consists of simultaneous queries. The algorithms use either exact values alone or interior subgradients alone. Even at a tie, the reply rule may use the full batch and the past. The output is feasible on every execution. Its gap is at most $\varepsilon$ with probability at least $0.99$ and in expectation.
+
+Fix the polynomial width cap before letting $d$ grow. The matching results assume a cap large enough to contain the upper algorithms. For instance, tolerance $1/2$ takes exactly three rounds in sufficiently high dimension. Even a strategy receiving both values and gradients cannot always achieve this tolerance in two rounds.
+
+Write $D_d=\log(2d)$, $b_d=\sqrt{d/D_d}$, $L=\log(2d/\varepsilon)$ and $J_L=\log(2+L)$. With polynomial sequential work per batch, Theorem A gives the round bound
 
 $$
-\Pr\{f(X)-f_*\le\varepsilon\}\ge0.99,\qquad \mathbb E[f(X)-f_*]\le\varepsilon .
+O\!\left(\min\left\{\varepsilon^{-2},\ (b_d/\varepsilon)^{2/3},\
+\sqrt d\, L^{11/4}J_L^{-1/4}\right\}\right).
 $$
 
-The algorithm uses no advice, prior on objectives, minimax game, exact integration or optimization oracle. One subtraction of the common value offset before rounding and each comparison at the oracle boundary have unit cost. The work polynomial has very large degrees and depends on $1/\varepsilon$. The round count measures oracle adaptivity. Sequential work within a round can be substantial.
+| Accuracy | Worst-case adaptive rounds |
+|---|---|
+| Fixed $0<\varepsilon<1$ | Eventually exactly $\lceil\varepsilon^{-2}\rceil-1$ |
+| $\varepsilon\to0$ with $\varepsilon^{-2}=o(b_d)$ | $(1+o(1))\varepsilon^{-2}$ |
+| $\varepsilon\asymp(D_d/d)^{1/4}$ | $\Theta(b_d)$ |
+| $\varepsilon=d^{-1/4}$ | Between $\Omega(b_d\log D_d)$ and $O(\sqrt d/D_d^{1/3})$ |
+| $\varepsilon=d^{-\alpha}$ for fixed $\alpha>1/4$ | Between $\Omega(\sqrt{dD_d})$ and $O(\sqrt d\,D_d^{11/4}/(\log D_d)^{1/4})$ |
 
-## Guide to the proof
+At $\varepsilon=1$ the origin suffices with zero queries. For each fixed $\alpha>0$, the dimension exponent at $d^{-\alpha}$ is $\theta(\alpha)=\min\{2\alpha,1/2\}$. The logarithmic factors at $d^{-1/4}$ and $1/d$ remain open.
 
-- Section 2 fits a Gaussian law into a new frame at each doubling of inverse temperature. A continuous spectral correction is used only for auxiliary measurements.
-- Section 3 turns a rejected local step into a separating cut. Two convex minimizations control the change of prediction at a fixed price.
-- Section 4 uses signed interpolation for a curvature residual, absolute weights for the matrix to invert and positive weights for the tangent potential.
-- Section 5 computes the price before predicting. A product of nonnegative processes controls simultaneous repetitions under joint replies.
-- Section 6 estimates the drift of the conditional square with two probes sharing an outer Gaussian point. It gives the finite arithmetic, worst-case guards and final selection rule.
+The uniform polynomial bounds have large existence-only degrees, including for the value-only integer result. They count sequential arithmetic and comparisons at the oracle boundary. A relative value may be formed by subtracting the baseline exactly before rounding. Theorem A needs a dyadic lower approximation to the tolerance within a factor of two. Theorem C uses the exact integer $\lceil\varepsilon^{-2}\rceil$ or exact comparisons of $j\varepsilon^2$ with one.
 
-## Other bounds
+## Reading the proof
 
-Theorem 1 improves the logarithmic exponent of the fixed-polynomial query result and removes the growing degree needed to approach square-root rounds in the uniform array tradeoff. The earlier constructions retain separate guarantees for batch size, arithmetic and very high precision. Put $u=(2d)^{1/k}$ for integers $1\le k\le\lceil\log(2d)\rceil$ and $n_f=e^{16}P$.
+- Sections 0.1–0.3 show how one Gaussian batch supports a whole local optimization. Section 0.4 uses nearby probes to obtain a strict error margin even at a reciprocal square root. Section 9.9 proves the matching lower bound.
+- Sections 1–4 turn a failed local solve into a pair of convex prediction problems. Sections 5–8 control the changing inverse curvature, implement a positive quadrature rule and bound the work on every branch.
+- Section 9 constructs a finite distribution of smooth strictly convex functions. The lower bound permits exact replies on entire neighborhoods. Section 10 isolates limitations of two proof steps. Section 11 separates the point-query implications from the stronger neighborhood statement.
+- Section 12 explains the checks, including negative controls, and reports the results for two seeds.
 
-| Theorem and construction | Adaptive rounds | Queries per round | Local computation |
-| --- | --- | --- | --- |
-| 1 · Two probes and priced cuts | $O(\sqrt d\,L^{13/4})$ | $P^{O(1)}$ | Uniform, $P^{O(1)}$ |
-| 2 · Squared nodes and two probes | $O(\sqrt d\,L^{7/2})$ | $n_f^{320}$ | Unrestricted, finite advice allowed |
-| 3 · Squared nodes and an array | $O(\sqrt d\,uL^{7/2})$ | $n_f^{320}(2d)^{3k/4}$ | Unrestricted, finite advice allowed |
-| 4 · Spectral floor | $O(d^{7/12}L^5)$ | $P^{O(1)}$ | Uniform, $P^{O(1)}$ |
-| 4 · Priced cuts and an array | $O(\sqrt d\,uL^{48})$ | $P^{O(k)}$ | Uniform, $P^{O(k)}$ |
-| 5 · Continuous array | $O(\sqrt d\,uL^{60})$ | $P^{O(k)}$ | Unrestricted, finite advice allowed |
-| 6 · Joint Gaussian optimization | $O(d^{7/12}L^5)$ | $O(d^5L^9/\varepsilon^2)$ | Unrestricted |
+## Reproduction
 
-For $\ell=\log(1/\varepsilon)\ge(1/4+c)\log d$ with fixed $c>0$, Theorem 8 requires $\Omega(\min\{\sqrt{d\ell},d\})$ rounds at every fixed polynomial width in $d,1/\varepsilon$. For $\varepsilon=d^{-p}$ with fixed $p>1/4$, the upper and lower scales differ by a factor of order $\log^{11/4}(2d)$. For $\ell=\Omega(d)$, Theorems 7 and 8 give order $d$. Theorem 9 studies the cost of charging Gaussian displacements across subdivisions of one doubling and gives a separate upper bound under covariance stability. Its displacement estimate limits that proof method.
-
-## Reproduce the checks
-
-Run from the directory containing the paper. Python 3.8 or later and its standard library suffice.
+The source contains its own bibliography. With Tectonic installed and its packages available, build from this directory.
 
 ~~~sh
-python3 -I -B -W error verify.py --quick
-python3 -I -B -W error verify.py
+tectonic main.tex
 ~~~
 
-Both commands run five suites and finish with `PASS | five finite suites and regression cases`. The four comparison suites are `frame_checks`, `residual_checks`, `node_checks` and `uniform_checks`. The fifth suite, `square_root_checks`, exercises Theorem 1. Its fixed runs use seed 913 and 8 workloads in quick mode or 64 in the default mode. To run only the fifth suite on a clock, use
+The checker is a single-threaded Python 3.8+ program using only the standard library. It reads no external data. Run the following commands sequentially. The first invocation runs the full default suite.
 
 ~~~sh
-python3 -I -B -W error verify.py --square-root-only --seed 913 --seconds 60
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+nice -n 20 python3 -I -B verify.py
+nice -n 20 python3 -I -B -W error verify.py
+nice -n 20 python3 -I -B -W error -O verify.py
+nice -n 20 python3.12 -I -B -W error verify.py --seed 618931 --trials 1600
 ~~~
 
-The timed mode runs at least two workloads and checks elapsed time between workloads. It may skip the scalar chart experiment near the end. The number of completed tests and the overrun vary by machine. Each workload uses seed $19000+913+j$ for the component tests and $913+j$ for the scalar experiment at zero-based index $j$ with the default seed.
+The default seed is 20261222 with 800 trials. Required checks raise explicit exceptions and stay active under `-O`. A successful run exits zero and ends with `PASS`. The default suite checks 75 dimension–horizon pairs, all 2,046 mixed-step subsets at horizons 2 through 11, 225 squared-tolerance comparisons and 320 direct rational covariance columns. The rational tests also include strict output inequalities, quadrature moments, finite gap bounds and substitutions into the phase diagram.
 
-| Fifth-suite routine | Scope |
-| --- | --- |
-| `algebra`, `ray_ties`, `product_tree` | Rational interpolation, slack and tie examples, a finite product tree, and numerical radial and schedule checks |
-| `integrated`, `solve`, `Predict.cut` | Rescaled scalar problems with variable mean and factor, four temperature doublings, both interfaces, acceptances and cuts |
-| `compare_aux` | Differences in auxiliary inputs divided by $\eta$ against a fixed reference. The forced first pass is counted separately. At the last resolution both formulas share the outer grid. |
-| `drift`, `raw_pair`, `fourier_price` | Scalar and two-dimensional drift examples, noisy probe pairs and negative controls |
-| `matrix_path`, `guard_controls` | Inverse increments, noncommuting updates, trace resets, the proposed covariance column and low-curvature examples |
+Floating-point decisions in `chart_tests` can change by a few units in the last place (ULPs) across Python or `libm` builds. The following runs illustrate the variation.
 
-The polygon search returns an attained value, an upper bound on the minimum. A second search looks for a smaller value on the frozen objective. Neither this diagnostic nor the fixed-reference comparison certifies minimizer or price accuracy. The experiments use rescaled constants, a reference bin and selected numerical examples. The general guarantees, including the work cap and the probability bound over all histories, are proved analytically. Appendix E describes the scope of all five suites.
+| Python | Seed | Trials | Cuts | Local refinements | Price refinements |
+|---|---:|---:|---:|---:|---:|
+| 3.8.10 | 20261222 | 800 | 201 | 470 | 408 |
+| 3.12.14 and 3.13.15 | 20261222 | 800 | 197 | 467 | 404 |
+| 3.12.14 | 618931 | 1,600 | 273 | 542 | 528 |
 
-## Lean 4 companion library
+For the same seed and trial count, the independent exact rational tests agreed. The number of rational certificates for rounded chart data follows the floating-point path.
 
-The archive `SPILL1Lean_4K.tar.gz` (21 `.lean` files, 5,758 lines, 128 audited declarations, Lean `4.35.0`, Mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679`) formally verifies core lemmas, exact identities (including the explicit `Lagrange.basis` → `lagrangeWeight` bridge), parameter and budget inequalities, 1D/product-Gaussian Hermite foundations, finite-law concentration/unbiasedness/amplification steps, and guard checks from the proof of Theorem 1 (Sections 2–6). It is a modular foundation library rather than an end-to-end machine verification of Theorem 1 as an executable algorithm over an adaptive transcript space, a RAM bit-complexity model, the matrix-exponential Duhamel trace inequality, infinite-dimensional $L^2(\varphi_d)$ Hermite completeness, full spectral perturbation/discretization proofs, or Theorems 2–9. All 128 audited declarations contain 0 `sorry`, 0 `admit`, 0 custom axioms, and 0 `native_decide`, depend strictly on `[propext, Classical.choice, Quot.sound]`, and pass four independent kernels: `lake build` (0 code warnings; only Mathlib module-system import notices on Lean `4.35.0`), `lake env leanchecker --verbose`, `lake env leanchecker-paranoid --verbose`, and Rust `nanoda_bin` (`Checked 50470 declarations with no typechecker errors`).
+## Verification scope
 
-## Build and cite
+The proofs are self-contained. The pre-existing Lean 4 library `SPILL1Lean_4K` covers parts of the uniform polynomial-time Gaussian frame core. Its 128 audited declarations include doubling and penalty inequalities, interpolation identities, finite-law unbiasedness and product bounds, and selected numerical guards. The recorded `nanoda_bin` check covered 50,470 declarations including dependencies. The two-probe lemma assumes the prescribed inner means. The product lemma assumes nonnegative factors and the individual drift estimates under a product law. The manuscript supplies these hypotheses for the algorithm.
 
-~~~sh
-tectonic -X compile main.tex
-~~~
+The phase diagram, exact depth, threshold saving and improved high-accuracy logarithmic factor are proved analytically. The script checks finite instances of their estimates in `phase_scales`, `critical_integers`, `reciprocal_paths`, `boundary_tests`, `metric_tests`, `true_column_tests`, `quadrature` and related tests. The library does not formalize these extensions or the end-to-end adaptive algorithm. The script does not execute the full polynomial-budget algorithm. Neither the library nor any archive is needed to read the proofs, build the paper or run the checks.
 
-The bibliography is embedded in the source. [Citation metadata](CITATION.cff) and [archive metadata](.zenodo.json) accompany the paper.
+[Citation metadata](CITATION.cff) and [archive metadata](.zenodo.json) accompany the manuscript.
