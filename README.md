@@ -67,6 +67,10 @@ The timed mode runs at least two workloads and checks elapsed time between workl
 
 The polygon search returns an attained value, an upper bound on the minimum. A second search looks for a smaller value on the frozen objective. Neither this diagnostic nor the fixed-reference comparison certifies minimizer or price accuracy. The experiments use rescaled constants, a reference bin and selected numerical examples. The general guarantees, including the work cap and the probability bound over all histories, are proved analytically. Appendix E describes the scope of all five suites.
 
+## Lean 4 companion library
+
+The archive `SPILL1Lean_4K.tar.gz` (21 `.lean` files, 5,758 lines, 128 audited declarations, Lean `4.35.0`, Mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679`) formally verifies core lemmas, exact identities (including the explicit `Lagrange.basis` → `lagrangeWeight` bridge), parameter and budget inequalities, 1D/product-Gaussian Hermite foundations, finite-law concentration/unbiasedness/amplification steps, and guard checks from the proof of Theorem 1 (Sections 2–6). It is a modular foundation library rather than an end-to-end machine verification of Theorem 1 as an executable algorithm over an adaptive transcript space, a RAM bit-complexity model, the matrix-exponential Duhamel trace inequality, infinite-dimensional $L^2(\varphi_d)$ Hermite completeness, full spectral perturbation/discretization proofs, or Theorems 2–9. All 128 audited declarations contain 0 `sorry`, 0 `admit`, 0 custom axioms, and 0 `native_decide`, depend strictly on `[propext, Classical.choice, Quot.sound]`, and pass four independent kernels: `lake build` (0 code warnings; only Mathlib module-system import notices on Lean `4.35.0`), `lake env leanchecker --verbose`, `lake env leanchecker-paranoid --verbose`, and Rust `nanoda_bin` (`Checked 50470 declarations with no typechecker errors`).
+
 ## Build and cite
 
 ~~~sh

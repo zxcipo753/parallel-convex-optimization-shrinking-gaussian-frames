@@ -8100,6 +8100,32 @@ clipping and inverse tests establish no uniform tail bound. The program
 neither solves the full finite game nor certifies the quantifiers over
 objectives, transcripts or subdivisions.
 
+\paragraph{Lean 4 companion library.}
+{\emergencystretch=3em\tolerance=1000
+An accompanying modular Lean~4 library (\texttt{SPILL1Lean}, $21$ files,
+$5{,}758$ lines, $128$ audited declarations, Lean~4.35.0 with pinned Mathlib
+\texttt{56a00585\allowbreak 5ea17e0b\allowbreak 0958f73e\allowbreak c801ae14\allowbreak 0b0a1679})
+formally verifies core lemmas, exact algebraic identities (including the
+explicit \texttt{Lagrange.basis} to \texttt{lagrangeWeight} bridge),
+parameter and budget inequalities, one-dimensional and product-Gaussian
+Hermite foundations, finite-law concentration, unbiasedness, and
+amplification steps, and guard checks from the proof of
+Theorem~\ref{thm:jointprice} (Sections~2--6). It does not constitute an
+end-to-end machine verification of Theorem~\ref{thm:jointprice} as an
+executable algorithm interacting with an adaptive oracle or transcript
+space, nor does it formalize a sequential RAM/bit-complexity model, the
+matrix-exponential Duhamel trace inequality, infinite-dimensional
+$L^2(\varphi_d)$ Hermite completeness, full spectral perturbation and
+discretization proofs, or Theorems~2--9. All $128$ audited declarations
+contain zero \texttt{sorry}, zero \texttt{admit}, zero custom axioms, and
+zero \texttt{native\_decide}, depend solely on the standard axioms
+\texttt{[propext, Classical.choice, Quot.sound]}, and pass four independent
+kernels: \texttt{lake build} (zero code warnings; Mathlib emits only
+module-system import notices on Lean~4.35.0),
+\texttt{lake env leanchecker --verbose},
+\texttt{lake env leanchecker-paranoid --verbose}, and Rust \texttt{nanoda\_bin}
+(``Checked 50470 declarations with no typechecker errors'').\par}
+
 \begin{thebibliography}{99}
 \setlength{\itemsep}{2pt}
 \raggedright
