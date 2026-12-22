@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite the manuscript when using these results or the companion checks."
 title: "Parallel Convex Minimization at and across the Accuracy Threshold"
-version: "5.0.0"
+version: "5.1.0"
 date-released: 2026-12-22
 authors:
   - family-names: Peng

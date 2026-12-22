@@ -4,7 +4,7 @@
 
 Correspondence goes to [Qian Peng](mailto:qianpeng@student.unimelb.edu.au).
 
-[Paper](main.pdf) · [LaTeX source](main.tex) · [Companion checks](verify.py) · [Project concept DOI](https://doi.org/10.5281/zenodo.25423143)
+[Paper](main.pdf) · [LaTeX source](main.tex) · [Companion checks](verify.py) · [Lean 4 archive](SPILL1Lean_v500_4K.tar.gz) · [Project concept DOI](https://doi.org/10.5281/zenodo.25423143)
 
 ## How many batches are necessary?
 
@@ -71,8 +71,8 @@ For the same seed and trial count, the independent exact rational tests agreed. 
 
 ## Verification scope
 
-The proofs are self-contained. The pre-existing Lean 4 library `SPILL1Lean_4K` covers parts of the uniform polynomial-time Gaussian frame core. Its 128 audited declarations include doubling and penalty inequalities, interpolation identities, finite-law unbiasedness and product bounds, and selected numerical guards. The recorded `nanoda_bin` check covered 50,470 declarations including dependencies. The two-probe lemma assumes the prescribed inner means. The product lemma assumes nonnegative factors and the individual drift estimates under a product law. The manuscript supplies these hypotheses for the algorithm.
+The proofs are self-contained. The Lean 4.35.0 library `SPILL1Lean_v500_4K.tar.gz` extends the earlier Gaussian-frame core library to verify the strict error margin in Section 0.4 under the stated path assumptions, the dyadic iteration bound in Section 0.3, the Gaussian round cap in Section 8, and selected Hermite moment identities and quadratic form inequalities. For an abstract feasibility relation, Lean derives the eventual minimum $\lceil\varepsilon^{-2}\rceil-1$ at fixed $0<\varepsilon<1$ and the exponent $\min\{2\alpha,1/2\}$ at $\varepsilon=d^{-\alpha}$ for fixed $\alpha>0$ from explicit upper and lower estimates; the proof of $T/\sqrt{d}\to 0$ at $\alpha=1/4$ also assumes feasibility of the dyadic schedule. The package contains 371 audited declarations (including 97 new proofs and 31 new specification checks with 26 direct `rfl` locks), zero `sorry`, zero custom axioms, zero `native_decide`, standard axioms only (`propext`, `Classical.choice`, `Quot.sound`), and passes `lake --wfail build` (0 warnings), `leanchecker`, `leanchecker-paranoid`, and Rust `nanoda_bin` (51,073 declarations including dependencies, 0 errors).
 
-The phase diagram, exact depth, threshold saving and improved high-accuracy logarithmic factor are proved analytically. The script checks finite instances of their estimates in `phase_scales`, `critical_integers`, `reciprocal_paths`, `boundary_tests`, `metric_tests`, `true_column_tests`, `quadrature` and related tests. The library does not formalize these extensions or the end-to-end adaptive algorithm. The script does not execute the full polynomial-budget algorithm. Neither the library nor any archive is needed to read the proofs, build the paper or run the checks.
+The oracle algorithms, their probability and work guarantees, and the hard instances remain proved analytically in the manuscript. The standalone script `verify.py` checks finite instances of their estimates in `phase_scales`, `critical_integers`, `reciprocal_paths`, `boundary_tests`, `metric_tests`, `true_column_tests`, `quadrature` and related tests, without executing the full polynomial-budget algorithm. Neither the Lean archive nor any external certificate is needed to read the proofs, build the paper or run the Python checks.
 
 [Citation metadata](CITATION.cff) and [archive metadata](.zenodo.json) accompany the manuscript.

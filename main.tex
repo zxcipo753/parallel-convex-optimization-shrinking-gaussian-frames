@@ -2288,18 +2288,11 @@ standalone program \code{verify.py} uses only the Python standard library. Its i
 checks use explicit exceptions, so optimization of the interpreter leaves them active. Simulations with
 floating-point arithmetic serve as separate diagnostics. No result uses an external certificate.
 
-\noindent\textbf{Scope of Lean 4.}\enspace The library \code{SPILL1Lean\_4K} covers components of the uniform polynomial-time Gaussian frame
-argument. These include the doubling inequalities, the radial penalty, interpolation identities, finite
-probability calculations and selected guard bounds. For example, the two-probe identity assumes the two
-inner means, and the product estimate assumes nonnegativity and a drift bound for each factor under a
-product law. Sections~\ref{sec:5}--\ref{sec:7} establish the corresponding hypotheses in this algorithm. The
-library's 128 audited declarations yielded 50,470 declarations including dependencies in the
-\code{nanoda\_bin} type check. This count measures the dependency closure. The library does not certify
-the complete adaptive algorithm or its running time.
+\noindent\textbf{Scope of Lean 4.}\enspace Lean 4 verifies the strict error margin in \S\ref{sec:0.4} under the stated path assumptions, the dyadic iteration bound in \S\ref{sec:0.3}, the Gaussian round cap in \S\ref{sec:8}, and selected Hermite moment identities and quadratic form inequalities, extending the earlier Gaussian-frame core library (\code{SPILL1Lean\_v500\_4K}, 371 audited declarations, 51,073 declarations including dependencies checked by \code{nanoda\_bin}, with zero \code{sorry}, zero custom axioms, and zero \code{native\_decide}).
+For an abstract feasibility relation, Lean derives the eventual minimum $\lceil\varepsilon^{-2}\rceil-1$ at fixed $0<\varepsilon<1$ and the exponent $\min\{2\alpha,1/2\}$ at $\varepsilon=d^{-\alpha}$ for fixed $\alpha>0$ from explicit upper and lower estimates.
+The proof of $T/\sqrt d\to0$ at $\alpha=1/4$ also assumes feasibility of the dyadic schedule, while the oracle algorithms, their probability and work guarantees, and the hard instances remain outside the formalization.
 
-The phase diagram, the exact integer depth, the $O(\sqrt d/D_d^{1/3})$ bound and the
-$L^{11/4}J_L^{-1/4}$ factor have no Lean formalization here. The companion checks finite instances of
-their estimates. In particular \code{phase\_scales} tests rational powers on either side of $1/4$, the
+The companion checks finite instances of these estimates. In particular \code{phase\_scales} tests rational powers on either side of $1/4$, the
 cubed final-phase budget for $d=2^{4j}$, the fourth power of the frame schedule after clearing the
 logarithmic divisor, and squared lower gaps for fixed reciprocal squares including the one-direction
 case. Passing these checks does not establish asymptotic limits.
