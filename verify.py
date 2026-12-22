@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finite checks for Parallel Convex Minimization at and across the Accuracy Threshold.
+"""Finite checks for The Query Depth of Parallel Convex Minimization on the Euclidean Ball.
 
 Python 3.8+ standard library only. Run on one thread with
 nice -n 20 python3 -I -B -W error verify.py
@@ -502,7 +502,7 @@ def quadrature_numeric():
 
 
 def lower_tests(rng, trials):
-    # Finite-family tests for the lifted support functions of §9.
+    # Finite-family tests for the lifted support functions of Section 9.
     from math import exp, expm1, floor, fsum, hypot, isfinite, log, log1p, sqrt
 
     def check(ok, *witness):
@@ -520,7 +520,7 @@ def lower_tests(rng, trials):
         )
 
     def exact():
-        # Section 11 uses different geometric ratios for point queries.
+        # Section 13 uses different geometric ratios for point queries.
         for t in (F(1, 2**28), F(1, 53), F(1, 4), F(1, 2), F(49, 50), 1 - F(1, 2**20)):
             b, c = (1 - t) / (1 + t), (1 + t) / 2
             R, M = (3 + t) / (2 * (1 + t)), (1 - t) * (2 + t) / (2 * (1 + t))
@@ -1036,6 +1036,50 @@ def lower_tests(rng, trials):
                     check(abs(lo) + abs(hi) < 1e-13, "comparator smoothing")
         check(counts["prox tests mixing active pieces"] > 0, "no prox transitions")
 
+    def tilted_scores():
+        """Compare the full and prefix scores with disjoint numerical solvers."""
+        for n in (1, 2, 3, 5, 8, 11):
+            for t in (0.25/n, 0.125/n, 0.001/n):
+                lift = t/sqrt(n)
+                q = (t + t/(2-t))/2
+                radius = (t-t/(2-t))*lift/16
+                c = [(2*(n-i)-1)*t for i in range(n)]
+                target = [(1-t*t)/sqrt(n)]*n+[0.0]
+                full = max(-target[j]+c[j]*support(target,t,lift,j,n)[0]
+                           for j in range(n))
+                require(full <= -(1-4*n*n*t*t)/sqrt(n)+1e-13,
+                        "tilted target (numeric)")
+                for i in range(n):
+                    for scale in (0.0, lift, 1.0, 1000.0):
+                        # A zero residual and nearly extremal adjacent signs.
+                        center = [(-1)**j * (j+1) for j in range(i)]
+                        center += [(-1)**(j-i)*q*scale for j in range(i,n)]
+                        center += [scale]
+                        for shift in (-4, 0, 4):
+                            x = center[:]
+                            x[i] += shift*radius
+                            scores = [-x[j]+c[j]*support(x,t,lift,j,n)[0]
+                                      for j in range(n)]
+                            visible = [-x[j]+c[j]*support(x,t,lift,j,i,True)[0]
+                                       for j in range(i+1)]
+                            for a,b in zip(scores,visible):
+                                close(a,b,"tilted support retained",absolute=1e-12)
+                            require(scores[i] >= -1e-12
+                                    and scores[i]+1e-12 >= max(scores[i:]),
+                                    "tilted dominance (numeric)")
+                            close(max(scores),max(visible),"tilted maximum",
+                                  absolute=1e-12)
+        # Without the decrease in coefficients the second score can be exposed.
+        t = 0.05
+        lift = t/sqrt(2)
+        x = [0.03,-0.03,1.0]
+        require(0.03 < (t+t/(2-t))/2
+                and -x[1]+t*support(x,t,lift,1,2)[0]
+                > -x[0]+t*support(x,t,lift,0,2)[0],
+                "constant tilted coefficients rejected (numeric)")
+
+    tilted_scores()
+
     exact()
     parameter_tests()
     mutations()
@@ -1045,7 +1089,7 @@ def lower_tests(rng, trials):
 
 
 def chart_tests(seed, paths):
-    # Rescaled Gaussian charts with the metric, stops, mark and scalar law of §§4–6.
+    # Rescaled Gaussian charts with the metric, stops, mark and scalar law of Sections 4-6.
     from math import exp, log, log1p, sqrt, fsum, hypot, erf, erfc, pi, sin, cos
 
     worst = collections.defaultdict(float)
@@ -1433,7 +1477,7 @@ def chart_tests(seed, paths):
             )
 
         def target(self):
-            # Independent bisections for the benchmark and correct bin only.
+            # Independent bisections for the reference optimum and correct bin only.
             pl, pu = FLOOR, CEIL
             for _ in range(50):
                 p = (pl + pu) / 2
@@ -2068,7 +2112,7 @@ def chart_tests(seed, paths):
 
 
 def critical_integers():
-    """Exact checks for §0.4. Never loop up to the potentially huge horizon."""
+    """Exact checks for Section 11.4. Never loop up to the potentially huge horizon."""
     for d in (1, 2, 100, 3, 10**10):
         k = (1 << 20) * d**2
         for n in (
@@ -2621,7 +2665,7 @@ def rotated_tests():
 
 
 def phase_scales():
-    """Exact finite substitutions in the phase diagram, §§0.3, 8 and 9.9."""
+    """Exact finite substitutions in the phase diagram, Sections 10.3, 8 and 9.9."""
     for alpha in (F(1, 20), F(1, 6), F(24, 100), F(1, 4), F(26, 100), F(1), F(8)):
         descent, boundary, frame = 2 * alpha, (1 + 2 * alpha) / 3, F(1, 2)
         power = min(descent, boundary, frame)
@@ -2656,19 +2700,103 @@ def phase_scales():
             )
     for j in (16, 20, 24):
         d, t = 1 << (4 * j), F(1, 1 << j)
-        # Q=d^3 gives U <= 8+24j. This t is an admissible upper choice.
+        # For Q=d^3, N <= 64, xi=.002/d, U <= 8+24j for j >= 16.
+        # The chosen t upper bounds the angle in the short-run lemma.
         require(t * t * d >= 16 * (8 + 24 * j), "finite angular bound")
-        b = 1 - t
-        s = b / (1 + 3 * t)
-        M = b / (1 + t)
         for n in (1, 2, 3, 4, 8, 16, 32, 64):
-            a2 = (1 - F(1, d))**2 / sum(b**(2*i) for i in range(n))
-            gap2 = M**2 * a2 * (b * s)**(2 * (n - 1))
-            retained = (1 - F(3, d*d)) * (1 - F(1, 500*d))
-            require(
-                (n + 1) * gap2 * retained**2 > 1, "exact reciprocal lower",
-            )
+            require(1 > 22*(n+1)**3*t*t, "exact reciprocal lower")
 
+def grid_and_integer_tests():
+    """Rational checks for the probes in Section 11 and the short-run bound in Section 9."""
+    for d in (1, 2, 3, 4, 5, 7, 8, 63, 64, 65, 32768, 10**8, 2**257):
+        root = 1 + isqrt(d - 1)
+        for n in (2, 3, 9, 64, 2**20, 2**40 + 1):
+            p = 4096*d*n
+            e = F(1, p**24)
+            cells = 1 << (p**80 - 1).bit_length()
+            mesh = F(1, p**40 * cells)
+            require(
+                F(1,4*n) + F(2*root,p**40) < F(1,n)
+                and F(2*root,p**160) / mesh < F(1,p**30)
+                and F(4*root,p**40) + F(6,p**30) < e,
+                "grid domain rounding and support",
+            )
+            require(F(n*(2*d+1)*2*d*p**30,cells) < F(1,2*p**40),
+                    "grid union estimate")
+            for m in sorted({1, d, max(1,d//2)}):
+                b = isqrt(m.bit_length())
+                tau = F(b,2**26*n*n*root)
+                u = tau/(1024*n**3)
+                h, delta = u/(64*n**2), u*u
+                require(1 <= b**2 <= m <= d and h < F(1,4*n)
+                        and e < delta/(1000*n) and F(1,p**40) < delta/100,
+                        "pair parameters")
+                require(
+                    4*n*e+n**3*h*h < delta/100 and e+3*n*h*u <= delta
+                    and 8*n*n*delta < 1-F(99,100)**2 and 2*n*u+n*e < F(1,50),
+                    "C2 absorption and residual",
+                )
+                require(6*n*u+2*(3*n*delta+e)/h < tau
+                        and 256*n*tau <= F(b,2**18*n*root)
+                        and F(2*root,p**80)+F(1,p**40) < tau/2
+                        and F(m*d,p**80)+F(m,p**20) < F(1,2048*n),
+                        "direction error budget")
+                if b <= 64*n:
+                    # b <= m <= 2048^(m-1). No huge power is formed.
+                    require(F(b,2**17*n) <= F(1,2048)
+                            and b <= m and b <= 2048**min(m-1,b),
+                            "small projection threshold")
+                else:
+                    # log(2) >= 1/2, exp(-x) <= 1/x.
+                    require((F(b,16)+1)**2/2 <= F(b*b-1,4)
+                            and isqrt(m) >= 8*2048*n,
+                            "large projection threshold")
+                require((n+1)**3*delta**2 < 1
+                        and delta/100+F(1,p**40) < (F(99,100)-F(1,2))*delta,
+                        "moving tolerance and mean slack")
+    for n in (1,2,3,5,8,16,63,256,4097):
+        for t in (F(1,4*n), F(1,8*n), F(1,2**20*n), F(1,2**54*n)):
+            p = t/(2-t)
+            q = (t+p)/2
+            x = n*n*t*t
+            require((1+q)*(t-p)/4 <= t-q and x <= F(1,16), "B10 lift")
+            for i in sorted({1, n, max(1,n//2)}):
+                c = (2*(n-i)+1)*t
+                require(1+2*c*t+c*c <= (1+2*x)**2
+                        and 1-t*t-c*(n-i+2)*t >= 1-4*x
+                        and c >= t, "B10 Lipschitz and comparator")
+                for j in sorted({i+1,n}):
+                    if i < j <= n:
+                        cj = (2*(n-j)+1)*t
+                        require(c-t >= cj+t, "B10 visible score")
+            # Work in units of 1/sqrt(n). Bound the radial denominator by 1+t^2.
+            lower = ((1-4*x)/(1+2*x)-2*t*t)/(1+t*t)
+            require(lower >= 1-10*x and lower*(1-t*t) >= 1-11*x,
+                    "B10 retained fraction")
+            for offset in (F(1), F(1,3), F(1,2**22), F(1,2**128)):
+                a = n+offset
+                if offset > 22*a**3*t*t:
+                    require(a*(1-11*x)**2 > n, "B11 strict sufficient test")
+                else:
+                    counts["B11 inconclusive"] += 1
+
+
+    # A direction test beyond the crossover, without creating the Gaussian grid.
+    for b,n in ((129,2),(193,3),(4097,64)):
+        require(b>64*n and (F(b,16)+1)**2/2 <= F(b*b-1,4)
+                and (b*b-1)//2 >= (8*2048*n).bit_length(),
+                "large projection inequality")
+    # Sharp one-sided constants for orders with rational cosine data.
+    # The domination rule keeps the odd indices of the derivative formula.
+    for nodes in ([F(1)], [F(1,2), F(1)], [F(1,4), F(3,4), F(1)]):
+        order = len(nodes)
+        weights = [math.prod(y/(y-x) for y in nodes if y != x)
+                   for x in nodes]
+        require(sum(weights[j]/nodes[j] for j in range(0, order, 2))
+                == order**2, "odd Chebyshev node cost")
+        for k in range(order):
+            require(sum(w*x**k for w,x in zip(weights,nodes)) == (k == 0),
+                    "Chebyshev interpolation")
 
 
 def main():
@@ -2681,6 +2809,7 @@ def main():
     rng = Random(args.seed)
     print("seed", args.seed, "trials", args.trials, flush=True)
     critical_integers()
+    grid_and_integer_tests()
     phase_scales()
     metric_tests(rng, args.trials)
     true_column_tests()
